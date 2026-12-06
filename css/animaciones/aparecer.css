@@ -1,0 +1,18 @@
+/* Aparición al hacer scroll · ligera (opacity + transform)
+   Solo se oculta si hay JS y no se pidió menos movimiento: si no, todo visible desde el inicio. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-anim~="aparecer"]:not(.ap-fin) {
+    transition:
+      opacity var(--t-media) var(--ease),
+      transform var(--t-media) var(--ease);
+    transition-delay: var(--ap-retraso, 0ms);
+  }
+  .js [data-anim~="aparecer"]:not(.ap-visible) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* Tarjetas animadas aisladas del resto de la página. */
+[data-anim~="aparecer"]:is(.servicio, .persona) { contain: layout paint; }
