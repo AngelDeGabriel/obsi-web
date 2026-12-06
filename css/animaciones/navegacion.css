@@ -1,0 +1,14 @@
+/* Navegación · ligera (transform + opacity de un fondo ya pintado) */
+
+[data-anim~="navegacion"] {
+  transition: transform var(--t-media) var(--ease);
+}
+
+/* Arriba del todo la barra es transparente; el fondo ya existe y solo aparece. */
+[data-anim~="navegacion"]::before {
+  opacity: 0;
+  transition: opacity var(--t-media) var(--ease);
+}
+[data-anim~="navegacion"].nav--solida::before { opacity: 1; }
+
+[data-anim~="navegacion"].nav--oculta { transform: translateY(-100%); }
