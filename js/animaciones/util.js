@@ -1,0 +1,153 @@
+// Utilidades compartidas por todas las animaciones.
+// Regla: ninguna animación crea su propio listener de scroll ni su propio
+// requestAnimationFrame; usan alHacerScroll() y enCadaCuadro() de aquí.
+
+const consulta = (q) => window.matchMedia(q).matches;
+
+/** El usuario pidió menos movimiento: solo fundidos de 200 ms, todo en estado final. */
+export const reducedMotion = consulta('(prefers-reduced-motion: reduce)');
+
+/** Pantalla táctil sin puntero fino: nada de :hover, se usa toque o aparición. */
+export const esTactil = !consulta('(hover: hover) and (pointer: fine)');
+
+/** Diseño de celular (mismo corte que css/estilos.css). */
+export const esCelular = () => consulta('(max-width: 819px)');
+
+/** Versión ligera de las animaciones medianas (celular o ahorro de datos). */
+export const modoLite = reducedMotion || esCelular() || Boolean(navigator.connection?.saveData);
+
+/* ---------- Bucle único de requestAnimationFrame ---------- */
+
+const tareas = new Set();
+let idCuadro = 0;
+
+function cuadro(tiempo) {
+  idCuadro = 0;
+  for (const tarea of tareas) {
+    // Una tarea que devuelve false se retira sola.
+    if (tarea(tiempo) === false) tareas.delete(tarea);
+  }
+  if (tareas.size) idCuadro = requestAnimationFrame(cuadro);
+}
+
+/**
+ * Ejecuta fn(tiempo) en cada cuadro hasta que devuelva false.
+ * Todas las tareas comparten un solo requestAnimationFrame.
+ * @returns {() => void} función para cancelar
+ */
+export function enCadaCuadro(fn) {
+  tareas.add(fn);
+  if (!idCuadro) idCuadro = requestAnimationFrame(cuadro);
+  return () => tareas.delete(fn);
+}
+
+/** Ejecuta fn después del primer pintado (doble requestAnimationFrame). */
+export function trasPrimerPintado(fn) {
+  requestAnimationFrame(() => requestAnimationFrame(fn));
+}
+
+/* ---------- Listener único de scroll ---------- */
+
+const oyentesScroll = new Set();
+let scrollPendiente = false;
+
+function alScroll() {
+  if (scrollPendiente) return;
+  scrollPendiente = true;
+  enCadaCuadro(() => {
+    scrollPendiente = false;
+    const y = window.scrollY;
+    for (const fn of oyentesScroll) fn(y);
+    return false;
+  });
+}
+
+/**
+ * Suscribe fn(scrollY) al único listener de scroll (agrupado por cuadro).
+ * @returns {() => void} función para desuscribir
+ */
+export function alHacerScroll(fn) {
+  if (!oyentesScroll.size) window.addEventListener('scroll', alScroll, { passive: true });
+  oyentesScroll.add(fn);
+  return () => {
+    oyentesScroll.delete(fn);
+    if (!oyentesScroll.size) window.removeEventListener('scroll', alScroll);
+  };
+}
+
+/* ---------- Aparición (IntersectionObserver una sola vez) ---------- */
+
+const observadores = new Map();
+
+function observador(opciones) {
+  const clave = JSON.stringify(opciones);
+  if (!observadores.has(clave)) {
+    const llamadas = new WeakMap();
+    const io = new IntersectionObserver((entradas) => {
+      for (const e of entradas) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        const fn = llamadas.get(e.target);
+        llamadas.delete(e.target);
+        fn?.(e.target);
+      }
+    }, opciones);
+    observadores.set(clave, { io, llamadas });
+  }
+  return observadores.get(clave);
+}
+
+/**
+ * Llama fn(el) la primera vez que el elemento entra en pantalla y deja de observarlo.
+ * Los observadores se comparten entre llamadas con las mismas opciones.
+ */
+export function alAparecer(el, fn, opciones = { rootMargin: '0px 0px -10% 0px', threshold: 0 }) {
+  const { io, llamadas } = observador(opciones);
+  llamadas.set(el, fn);
+  io.observe(el);
+}
+
+/* ---------- will-change solo mientras se anima ---------- */
+
+/**
+ * Pone will-change justo antes de animar y lo quita al terminar
+ * (transitionend/animationend del propio elemento, o tras `respaldoMs`).
+ */
+export function preparar(el, propiedades = 'transform, opacity', respaldoMs = 1200) {
+  el.style.willChange = propiedades;
+  let hecho = false;
+  const limpiar = (e) => {
+    if (hecho || (e && e.target !== el)) return;
+    hecho = true;
+    el.style.willChange = '';
+    el.removeEventListener('transitionend', limpiar);
+    el.removeEventListener('animationend', limpiar);
+    clearTimeout(t);
+  };
+  el.addEventListener('transitionend', limpiar);
+  el.addEventListener('animationend', limpiar);
+  const t = setTimeout(limpiar, respaldoMs);
+  return limpiar;
+}
+
+/* ---------- Contador (count-up) ---------- */
+
+const salida = (x) => 1 - Math.pow(1 - x, 3);
+
+/**
+ * Cuenta de 0 a `hasta` en `duracion` ms usando el bucle único.
+ * Mientras cuenta, el número queda aria-hidden; al terminar se restaura.
+ */
+export function contar(el, hasta, duracion = 800) {
+  if (reducedMotion) { el.textContent = hasta; return; }
+  el.setAttribute('aria-hidden', 'true');
+  let inicio = 0;
+  enCadaCuadro((t) => {
+    if (!inicio) inicio = t;
+    const p = Math.min(1, (t - inicio) / duracion);
+    el.textContent = Math.round(hasta * salida(p));
+    if (p < 1) return true;
+    el.removeAttribute('aria-hidden');
+    return false;
+  });
+}

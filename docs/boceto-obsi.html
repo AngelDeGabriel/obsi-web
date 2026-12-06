@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBSI boceto</title>
+<link rel="icon" href="logo/obsi-favicon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Caveat:wght@500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cercana y directa, como platicar con alguien de tu misma región que sabe de software.
+   IDEA: la faceta de cristal del logo; el papel de un negocio que se convierte en una pantalla clara.
+   PICTURE: en la portada, una hoja de revisión a mano que se "escanea" y deja ver el tablero real de Gaya.
+   COLOUR and TYPE: azul marino noche + azules cristal del logo; bandas hielo para respirar. Sora en títulos, Instrument Sans en texto.
+   LAYOUT: retícula de 12 columnas, 1200 px; alterna oscuro / claro; servicios con jerarquía 7 + 5. */
+:root{
+  color-scheme:dark;
+  --noche:#071228; --fosa:#0B1D3F; --zafiro:#0D356F; --cobalto:#195C95; --cristal:#3380BA; --destello:#80CDF0;
+  --hielo:#EAF3FA; --tinta:#E6EFF8; --niebla:#9BB0CC; --marino-txt:#0A1B38;
+  --wa:#25D366;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --r:14px;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--noche);color:var(--tinta);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance;font-weight:600}
+h1{font-size:clamp(34px,4vw,52px);letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.015em}
+h3{font-size:21px}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--destello);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(5vw,18px)}
+.band{padding:clamp(64px,9vw,128px) 0}
+.light{background:var(--hielo);color:var(--marino-txt)}
+.lead{color:var(--niebla);max-width:60ch;font-size:18px}
+.light .lead{color:#3D5578}
+.pend{border:1.5px dashed #E8B04B;color:#F3CE86;background:rgba(232,176,75,.08);border-radius:10px;padding:10px 14px;font-size:15px}
+.light .pend{color:#7A5212;background:#FFF4DC}
+
+/* botones */
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;transition:transform .3s var(--ease),background-color .3s var(--ease)}
+.btn-wa{background:var(--tinta);color:var(--noche)}
+.btn-wa svg{width:20px;height:20px;fill:var(--wa)}
+.btn-ghost{color:var(--tinta);padding:0 6px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--cristal)}
+@media (hover:hover) and (pointer:fine){.btn-wa:hover{transform:translateY(-2px);background:#fff}}
+.btn:active{transform:scale(.97)}
+
+/* 1. navegación */
+.nav{position:fixed;inset:0 0 auto;z-index:20;transition:transform .4s var(--ease)}
+.nav::before{content:"";position:absolute;inset:0;background:rgba(7,18,40,.94);border-bottom:1px solid rgba(128,205,240,.12);opacity:0;transition:opacity .3s var(--ease)}
+.nav.solid::before{opacity:1}
+.nav.hide{transform:translateY(-100%)}
+.nav .wrap{position:relative;display:flex;align-items:center;gap:28px;height:72px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img:first-child{height:34px;width:auto}
+.brand img:last-child{height:16px;width:auto}
+.nav ul{display:flex;gap:24px;list-style:none;margin:0 0 0 auto;padding:0;font-size:15px}
+.nav ul a{text-decoration:none;color:var(--niebla)}
+.nav ul a:hover{color:var(--tinta)}
+.nav .btn{min-height:42px;font-size:15px}
+.mbar{display:none}
+
+/* 2. hero */
+.hero{padding:140px 0 72px;position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:56px;align-items:center}
+.hero h1 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}
+.hero h1 .w>span{display:inline-block;transform:translateY(105%);transition:transform .7s var(--ease)}
+.hero.in h1 .w>span{transform:none}
+.hero .sub,.hero .acts{opacity:0;transform:translateY(12px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.hero.in .sub{opacity:1;transform:none;transition-delay:.45s}
+.hero.in .acts{opacity:1;transform:none;transition-delay:.55s}
+.hero .sub{margin:22px 0 32px}
+.acts{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.stage{position:relative;aspect-ratio:4/3;opacity:0;transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.hero.in .stage{opacity:1;transform:none;transition-delay:.3s}
+.cap{font-size:14px;color:var(--niebla);margin-top:14px}
+.tablet{position:absolute;inset:0;border-radius:22px;background:#0F2347;padding:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),inset 0 0 0 1px rgba(128,205,240,.18)}
+.paper{position:absolute;inset:4% 6%;background:#FBF8F1;border-radius:4px;color:#2D3A55;padding:6% 7%;font-family:Caveat,"Bradley Hand",cursive;transform:rotate(-2deg);box-shadow:0 18px 30px -12px rgba(0,0,0,.5);clip-path:inset(0 0 0 0);transition:clip-path .95s var(--ease)}
+.paper b{display:block;font-size:clamp(20px,2.2vw,28px);margin-bottom:6%}
+.paper i{display:flex;justify-content:space-between;font-style:normal;font-size:clamp(16px,1.7vw,22px);border-bottom:1px solid #C9D4E6;padding:3.2% 0}
+.scan{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:22px}
+.scan::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--destello);box-shadow:0 0 22px 6px rgba(128,205,240,.55);opacity:0;transform:translateY(0)}
+.stage.go .paper{clip-path:inset(100% 0 0 0)}
+.stage.go .scan::after{animation:scan .95s var(--ease) forwards}
+@keyframes scan{0%{opacity:1;transform:translateY(0)}85%{opacity:1}100%{opacity:0;transform:translateY(var(--h,400px))}}
+
+/* tablero Gaya (colores de Gaya) */
+.gd{height:100%;border-radius:12px;background:#F7F2E6;color:#2B2118;padding:4.5%;display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto 1fr;gap:4%;font-size:clamp(11px,1.15vw,14px)}
+.gd header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.gd header strong{font-family:Sora,sans-serif;color:#155C3A;font-size:1.15em}
+.gd header span{background:#1E6B47;color:#F7F2E6;border-radius:99px;padding:.2em .8em;font-size:.85em}
+.gcard{background:#fff;border-radius:10px;padding:7%;box-shadow:0 1px 0 #E4D7BC;display:flex;flex-direction:column;justify-content:center}.gcard h4{margin-bottom:auto}.bars p:last-child{margin-bottom:auto}
+.dona{position:relative;width:78%;margin:4% auto 0}
+.dona svg{display:block;width:100%;transform:rotate(-90deg)}
+.dona circle{fill:none;stroke-width:13}
+.dona .seg{stroke-dasharray:var(--l) 400;stroke-dashoffset:var(--l);transition:stroke-dashoffset .7s var(--ease)}
+.on .dona .seg{stroke-dashoffset:0}
+.dona .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}.dona .mid span{font-size:.78em;color:#6B5A44}
+.dona .mid b{font-family:Sora,sans-serif;font-size:2em;font-variant-numeric:tabular-nums;color:#155C3A}
+.leg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:6%;font-size:.9em}
+.leg i{display:inline-block;width:.7em;height:.7em;border-radius:3px;margin-right:4px}
+.bars p{display:grid;grid-template-columns:5.6em 1fr 2.6em;gap:6px;align-items:center;margin:5% 0}
+.bars p>span:nth-child(2){height:.8em;background:#EFE7D4;border-radius:99px;overflow:hidden}
+.bars p>span:nth-child(2) i{display:block;height:100%;width:var(--w);background:#C9A227;border-radius:99px;transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.on .bars p>span:nth-child(2) i{transform:scaleX(1)}
+.bars p:nth-child(3) i{transition-delay:.08s}.bars p:nth-child(4) i{transition-delay:.16s}.bars p:nth-child(5) i{transition-delay:.24s}
+.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.gd h4{margin:0;font:600 1em Sora,sans-serif}
+
+/* 3. franja */
+.facts{border-block:1px solid rgba(128,205,240,.14)}
+.facts ul{list-style:none;margin:0;padding:26px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.facts li{display:flex;gap:12px;align-items:center;color:var(--niebla);font-size:16px}
+.facts svg{flex:none;width:26px;height:26px;stroke:var(--destello);fill:none;stroke-width:1.6}
+.facts li b{color:var(--tinta);font-weight:600}
+
+/* aparición genérica (scroll reveal) */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.rv.in{opacity:1;transform:none}
+
+/* 4. servicios */
+.srv-head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px;align-items:end;margin-bottom:48px}
+.srv-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px}
+.main{position:relative;overflow:hidden;border-radius:22px;padding:clamp(28px,4vw,48px);background:linear-gradient(160deg,#0F2B57,#0A1C3E 60%);box-shadow:inset 0 0 0 1px rgba(128,205,240,.16);display:flex;flex-direction:column;gap:22px;min-height:460px}
+.main img{position:absolute;right:-60px;bottom:-70px;width:330px;opacity:.55;pointer-events:none}
+.main h3{font-size:clamp(26px,2.6vw,34px)}
+.main ul{margin:0;padding:0;list-style:none;display:grid;gap:10px;max-width:34ch}
+.main li{padding-left:22px;position:relative}
+.main li::before{content:"";position:absolute;left:0;top:.62em;width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--destello)}
+.main .btn{margin-top:auto;align-self:flex-start}
+.side{display:grid;gap:20px}
+.srv{display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:center;padding:20px;border-radius:var(--r);background:var(--fosa);text-decoration:none;cursor:pointer}
+.srv p{color:var(--niebla);font-size:15px;margin-top:4px}
+.srv small{display:inline-block;margin-top:8px;color:var(--destello);font-size:14px;font-weight:600}
+.scene{width:96px;height:80px;border-radius:12px;background:#0F2650;position:relative;overflow:hidden}
+/* móvil: notificación que baja */
+.ph{position:absolute;left:30px;top:10px;width:36px;height:62px;border-radius:8px;border:2px solid var(--cristal)}
+.nt{position:absolute;left:22px;top:20px;width:52px;height:14px;border-radius:5px;background:var(--destello);transform:translateY(-34px);opacity:0;transition:transform .45s var(--ease),opacity .3s}
+/* web: filas que se llenan */
+.tb{position:absolute;inset:14px 14px}
+.tb i{display:block;height:8px;margin-bottom:7px;border-radius:3px;background:var(--cristal);transform:scaleX(.15);transform-origin:left;transition:transform .5s var(--ease)}
+.tb i:nth-child(2){transition-delay:.07s}.tb i:nth-child(3){transition-delay:.14s}.tb i:nth-child(4){transition-delay:.21s}
+/* automatización: archivo que viaja */
+.bx{position:absolute;top:28px;width:24px;height:24px;border:2px solid var(--cristal);border-radius:6px}
+.bx.a{left:12px}.bx.b{right:12px}
+.fl{position:absolute;top:34px;left:18px;width:12px;height:12px;border-radius:3px;background:var(--destello);transition:transform .7s var(--ease)}
+.srv.play .nt{transform:none;opacity:1}
+.srv.play .tb i{transform:none}
+.srv.play .fl{transform:translateX(54px)}
+@media (hover:hover) and (pointer:fine){
+  .srv:hover .nt{transform:none;opacity:1}.srv:hover .tb i{transform:none}.srv:hover .fl{transform:translateX(54px)}
+  .srv{transition:background-color .3s var(--ease)}.srv:hover{background:#0F2650}
+}
+.other{margin-top:28px;color:var(--niebla)}
+.other a{color:var(--destello);font-weight:600}
+
+/* 5. proceso */
+.steps-w{position:relative;margin-top:56px}.steps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin:0;list-style:none;padding:0}
+.track{position:absolute;left:24px;right:calc(33.3% - 24px);top:23px;height:2px;background:#C7D7EA}
+.track i{position:absolute;inset:0;background:var(--cobalto);transform:scaleX(var(--p,0));transform-origin:left}
+.steps li{position:relative}
+.dot{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #C7D7EA;font:600 18px Sora,sans-serif;color:#5D769A;transition:background-color .3s var(--ease),border-color .3s,color .3s,transform .4s var(--ease)}
+.steps li.on .dot{background:var(--cobalto);border-color:var(--cobalto);color:#fff;transform:scale(1.08)}
+.steps h3{margin:20px 0 8px}
+.steps p{color:#3D5578;max-width:32ch}
+
+/* 6. caso Gaya */
+.case{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px}
+.case-txt>.head{margin-bottom:12px}
+.paso{min-height:68vh;display:flex;flex-direction:column;justify-content:center;gap:14px;opacity:.35;transition:opacity .4s var(--ease)}
+.paso.act{opacity:1}
+.paso h3{font-size:24px}
+.paso p{color:var(--niebla)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+.chips li{border:1px solid rgba(128,205,240,.3);border-radius:99px;padding:4px 12px;font-size:14px;color:var(--niebla)}
+.sticky{position:sticky;top:110px;height:min(72vh,560px);align-self:start}
+.dev{position:relative;height:100%;border-radius:24px;background:#0F2347;padding:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),inset 0 0 0 1px rgba(128,205,240,.18)}
+.scr{position:absolute;inset:12px;border-radius:14px;background:#F7F2E6;color:#2B2118;padding:5%;opacity:0;transition:opacity .45s var(--ease);font-size:clamp(12px,1.2vw,15px);display:flex;flex-direction:column;gap:4%}
+.scr.act{opacity:1}
+.scr header{display:flex;justify-content:space-between;align-items:center}
+.scr header strong{font-family:Sora,sans-serif;color:#155C3A}
+.scr header span{font-size:.85em;color:#6B5A44}
+.big3{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:4%}
+.big3 button{all:unset;border-radius:14px;display:grid;place-content:center;text-align:center;color:#fff;font:600 2.4em Sora,sans-serif}
+.big3 button small{font:500 .4em "Instrument Sans",sans-serif;opacity:.9}
+.big3 .b{background:#1E6B47}.big3 .d{background:#C9A227}.big3 .e{background:#B5452F}
+.mods{flex:1;display:grid;grid-template-columns:repeat(2,1fr);gap:4%}
+.mods div{background:#fff;border-radius:10px;padding:8%;box-shadow:0 1px 0 #E4D7BC}
+.mods b{display:block;font:600 1.8em Sora,sans-serif;color:#155C3A}
+.mods .warn b{color:#9C7A10}
+.tl{list-style:none;margin:0;padding:0 0 0 6%;flex:1;display:flex;flex-direction:column;justify-content:space-around;border-left:3px solid #E4D7BC}
+.tl li{position:relative;padding-left:5%}
+.tl li::before{content:"";position:absolute;left:calc(-6% - 9px);top:.45em;width:13px;height:13px;border-radius:50%;background:#1E6B47}
+.tl li.now::before{background:#C9A227;box-shadow:0 0 0 5px rgba(201,162,39,.25)}
+.tl span{color:#6B5A44;font-size:.88em;margin-left:6px}
+.off{background:#155C3A;color:#F7F2E6;border-radius:10px;padding:3% 4%;font-size:.9em}
+
+/* 7. equipo */
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:48px;perspective:900px}
+.mem{background:var(--fosa);border-radius:20px;padding:28px;transform:rotateX(var(--rx,0)) rotateY(var(--ry,0));transition:transform .5s var(--ease)}
+.mem.move{transition:transform .12s linear}
+.ava{width:96px;height:96px;margin-bottom:22px;display:grid;place-items:center;background:linear-gradient(150deg,var(--cristal),var(--zafiro));clip-path:polygon(50% 0,100% 30%,88% 88%,50% 100%,12% 88%,0 30%);font:600 30px Sora,sans-serif;color:#fff}
+.mem p{color:var(--niebla);margin-top:6px}
+.mem .pend{margin-top:18px;font-size:14px}
+
+/* 8. preguntas */
+.faq{max-width:820px;margin-top:40px}
+.q{border-bottom:1px solid #C7D7EA}
+.q button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:24px 0;cursor:pointer;font:600 19px Sora,sans-serif;color:var(--marino-txt)}
+.q button:focus-visible{outline:3px solid var(--cobalto)}
+.pm{flex:none;width:22px;height:22px;position:relative;transition:transform .35s var(--ease)}
+.pm::before,.pm::after{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:var(--cobalto);border-radius:2px}
+.pm::after{transform:rotate(90deg)}
+.q.open .pm{transform:rotate(45deg)}
+.ans{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.ans>div{overflow:hidden}
+.ans p{padding:0 0 24px;color:#3D5578;max-width:62ch}
+.q.open .ans{grid-template-rows:1fr}
+
+/* 9. cierre */
+.close{text-align:center}
+.close h2{max-width:18ch;margin:0 auto}
+.chat{width:min(420px,100%);margin:40px auto;background:#0B1D3F;border-radius:20px;padding:20px;text-align:left;box-shadow:inset 0 0 0 1px rgba(128,205,240,.16)}
+.chat small{color:var(--niebla);display:block;margin-bottom:12px}
+.bub{margin-left:auto;width:fit-content;max-width:90%;background:#D9FDD3;color:#0B2318;border-radius:14px 14px 4px 14px;padding:10px 14px;min-height:44px;font-size:16px}
+.typing{display:inline-flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#4A7A5C;animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.contact{color:var(--niebla);margin-top:22px}
+.contact a{color:var(--tinta)}
+
+/* 10. pie */
+footer{border-top:1px solid rgba(128,205,240,.14);padding:48px 0 110px;color:var(--niebla);font-size:15px}
+footer .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--tinta)}
+footer h4{color:var(--tinta);margin:0 0 12px;font:600 15px Sora,sans-serif}
+
+/* tableta 768–1024 y celular */
+@media (max-width:1024px){
+  .nav ul{display:none}
+}
+@media (max-width:819px){
+  body{font-size:16px}
+  .nav .btn{display:none}
+  .hero{padding-top:110px}
+  .hero .wrap,.srv-head,.srv-grid,.case{grid-template-columns:minmax(0,1fr);gap:36px}
+  .facts ul{grid-template-columns:minmax(0,1fr);gap:14px}
+  .main{min-height:0}.main img{width:220px;right:-50px;bottom:-60px;opacity:.35}
+  .steps{grid-template-columns:minmax(0,1fr);gap:36px;padding-left:72px}.steps-w{margin-top:40px}
+  .track{left:23px;right:auto;top:24px;bottom:24px;width:2px;height:auto}
+  .track i{transform:scaleY(var(--p,0));transform-origin:top}
+  .dot{position:absolute;left:-72px;top:0}
+  .steps h3{margin-top:10px}
+  .sticky{top:72px;height:calc(42vh + 40px);z-index:2;order:-1;background:var(--noche);padding:8px 0 12px;margin:0 -4px}
+  .sticky .dev{height:calc(100% - 30px)}
+  .sticky .cap{margin-top:6px}
+  .case-txt{order:1}
+  .paso{min-height:52vh}
+  .team{grid-template-columns:minmax(0,1fr)}
+  footer .wrap{grid-template-columns:minmax(0,1fr)}
+  .mbar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:30;justify-content:center}
+  .mbar .btn{width:100%;max-width:440px;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .stage.go .scan::after{animation:none}
+  .paper{transition:opacity .4s var(--ease)}
+  .leg{display:none}
+  .stage{aspect-ratio:5/4}
+  .stage.go .paper{clip-path:none;opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.2s!important;transition-delay:0s!important;scroll-behavior:auto!important}
+  .hero h1 .w>span,.hero .sub,.hero .acts,.stage,.rv{transform:none!important}
+  .stage.go .paper{clip-path:none;opacity:0}
+  .mem{transform:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- 1. NAVEGACIÓN -->
+<nav class="nav" id="nav" aria-label="Principal">
+  <div class="wrap">
+    <a class="brand" href="#inicio" aria-label="OBSI, inicio">
+      <img src="logo/obsi-isotipo.webp" alt="" width="451" height="496">
+      <img src="logo/obsi-texto-blanco.svg" alt="OBSI" width="52" height="16">
+    </a>
+    <ul>
+      <li><a href="#servicios">Servicios</a></li>
+      <li><a href="#proceso">Cómo trabajamos</a></li>
+      <li><a href="#gaya">Proyectos</a></li>
+      <li><a href="#equipo">Equipo</a></li>
+      <li><a href="#preguntas">Preguntas</a></li>
+    </ul>
+    <a class="btn btn-wa wa" href="#" data-t="Hola OBSI, quiero platicar sobre un proyecto.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg>
+      Platiquemos
+    </a>
+  </div>
+</nav>
+
+<main id="inicio">
+
+<!-- 2. HERO -->
+<header class="hero" id="hero">
+  <div class="wrap">
+    <div>
+      <h1 id="h1">Convertimos el papel y el Excel de tu negocio en apps y sistemas</h1>
+      <p class="lead sub">Software a la medida que hace crecer tu negocio, hecho en Veracruz. Te escuchamos, lo diseñamos contigo y te acompañamos después del lanzamiento.</p>
+      <div class="acts">
+        <a class="btn btn-wa wa" href="#" data-t="Hola OBSI, quiero platicar sobre un proyecto.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg>
+          Platicar por WhatsApp
+        </a>
+        <a class="btn btn-ghost" href="#gaya">Ver un proyecto real</a>
+      </div>
+    </div>
+    <div>
+      <div class="stage" id="stage">
+        <div class="tablet">
+          <div class="gd" id="gd">
+            <header><strong>Tablero de Dirección</strong><span>Hoy</span></header>
+            <div class="gcard">
+              <h4>Revisión de plantas</h4>
+              <div class="dona">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="50" stroke="#EFE7D4"/>
+                  <circle class="seg" cx="60" cy="60" r="50" stroke="#1E6B47" style="--l:245"/>
+                  <circle class="seg" cx="60" cy="60" r="50" stroke="#C9A227" style="--l:47;transform:rotate(281deg);transform-origin:60px 60px;transition-delay:.25s"/>
+                  <circle class="seg" cx="60" cy="60" r="50" stroke="#B5452F" style="--l:22;transform:rotate(335deg);transform-origin:60px 60px;transition-delay:.45s"/>
+                </svg>
+                <div class="mid"><b class="count" data-to="410">410</b><span>plantas revisadas</span></div>
+              </div>
+              <div class="leg"><span><i style="background:#1E6B47"></i>B 78%</span><span><i style="background:#C9A227"></i>D 15%</span><span><i style="background:#B5452F"></i>E 7%</span></div>
+            </div>
+            <div class="gcard bars">
+              <h4>Lotes por etapa</h4>
+              <p><span>Recepción</span><span><i style="--w:92%"></i></span><b>12</b></p>
+              <p><span>Secado</span><span><i style="--w:70%"></i></span><b>9</b></p>
+              <p><span>Clasificado</span><span><i style="--w:46%"></i></span><b>6</b></p>
+              <p><span>Empaque</span><span><i style="--w:24%"></i></span><b>3</b></p>
+            </div>
+          </div>
+        </div>
+        <div class="paper" aria-hidden="true">
+          <b>Revisión de lote 0427</b>
+          <i><span>Planta 108</span><span>B ✓</span></i>
+          <i><span>Planta 109</span><span>B ✓</span></i>
+          <i><span>Planta 110</span><span>D ?</span></i>
+          <i><span>Planta 111</span><span>B ✓</span></i>
+          <i><span>Planta 112</span><span>E ✗</span></i>
+          <i><span>Planta 113</span><span>…</span></i>
+        </div>
+        <div class="scan" aria-hidden="true"></div>
+      </div>
+      <p class="cap">Pantalla de Gaya Calidad, nuestro proyecto en uso, con datos de ejemplo.</p>
+    </div>
+  </div>
+</header>
+
+<!-- 3. PRUEBA RÁPIDA -->
+<section class="facts" aria-label="Datos rápidos">
+  <ul class="wrap">
+    <li class="rv"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>Hecho en Veracruz</b>, cerca de tu negocio</span></li>
+    <li class="rv"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span><b>Gaya Calidad</b> ya opera en beta en Gutiérrez Zamora</span></li>
+    <li class="rv"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg><span><b>Funciona sin internet</b> y se sincroniza después</span></li>
+  </ul>
+</section>
+
+<!-- 4. SERVICIOS -->
+<section class="band" id="servicios">
+  <div class="wrap">
+    <div class="srv-head">
+      <h2 class="rv">Hacemos el software que tu operación necesita, no uno de catálogo</h2>
+      <p class="lead rv">Si hoy algo se lleva en libretas, hojas de cálculo o mensajes de WhatsApp, probablemente lo podemos ordenar.</p>
+    </div>
+    <div class="srv-grid">
+      <article class="main rv">
+        <img src="logo/obsi-isotipo.webp" alt="" loading="lazy">
+        <h3>Software a la medida</h3>
+        <p class="lead">Primero entendemos cómo trabajas. Luego diseñamos la solución contigo y la seguimos cuidando cuando ya está en uso.</p>
+        <ul>
+          <li>Análisis de tu operación</li>
+          <li>Diseño de la solución, paso a paso</li>
+          <li>Soporte y mejoras después del lanzamiento</li>
+        </ul>
+        <a class="btn btn-wa wa" href="#" data-t="Hola OBSI, me interesa software a la medida.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg>
+          Cuéntanos tu caso
+        </a>
+      </article>
+      <div class="side">
+        <a class="srv rv wa" href="#" data-t="Hola OBSI, me interesa una app móvil.">
+          <div class="scene" aria-hidden="true"><span class="ph"></span><span class="nt"></span></div>
+          <div><h3>Apps móviles</h3><p>Android e iOS con una sola base de código: notificaciones, pagos, mapas y publicación en tiendas.</p><small>Pedir información</small></div>
+        </a>
+        <a class="srv rv wa" href="#" data-t="Hola OBSI, me interesa un sistema web.">
+          <div class="scene" aria-hidden="true"><span class="tb"><i></i><i></i><i></i><i></i></span></div>
+          <div><h3>Sistemas web</h3><p>Paneles administrativos, portales para tus clientes y sitios rápidos.</p><small>Pedir información</small></div>
+        </a>
+        <a class="srv rv wa" href="#" data-t="Hola OBSI, me interesa automatizar procesos.">
+          <div class="scene" aria-hidden="true"><span class="bx a"></span><span class="bx b"></span><span class="fl"></span></div>
+          <div><h3>Automatización</h3><p>Sistemas que se hablan entre sí, reportes automáticos, bots y flujos con IA.</p><small>Pedir información</small></div>
+        </a>
+      </div>
+    </div>
+    <p class="other rv">¿Tu idea no encaja aquí? <a class="wa" href="#" data-t="Hola OBSI, tengo una idea y quiero una propuesta.">Pídenos una propuesta</a>.</p>
+  </div>
+</section>
+
+<!-- 5. PROCESO -->
+<section class="band light" id="proceso">
+  <div class="wrap">
+    <h2 class="rv">Así trabajamos contigo</h2>
+    <p class="lead rv" style="margin-top:16px">No necesitas saber de tecnología. Tú conoces tu negocio; nosotros lo traducimos a software.</p>
+    <div class="steps-w"><span class="track" aria-hidden="true"><i></i></span><ol class="steps" id="steps">
+      <li><span class="dot">1</span><h3>Platicamos</h3><p>Nos cuentas cómo trabajas hoy y qué te quita tiempo. Después te damos una propuesta sin compromiso.</p></li>
+      <li><span class="dot">2</span><h3>Diseñamos y construimos</h3><p>Avanzamos en entregas cortas para que veas y pruebes el sistema desde el principio.</p></li>
+      <li><span class="dot">3</span><h3>Lanzamos y te acompañamos</h3><p>Capacitamos a tu equipo y seguimos con soporte, mantenimiento y mejoras.</p></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 6. CASO GAYA -->
+<section class="band" id="gaya">
+  <div class="wrap case">
+    <div class="case-txt">
+      <div class="head">
+        <h2>Gaya Calidad</h2>
+        <p class="lead" style="margin-top:12px">Para Gaya Vainilla y Especias, en Gutiérrez Zamora, Veracruz. En beta.</p>
+      </div>
+      <div class="paso act" data-s="0">
+        <h3>El reto</h3>
+        <p>Llevar el control de calidad e inocuidad de cada lote de vainilla durante el beneficiado, desde que llega hasta que se empaca.</p>
+      </div>
+      <div class="paso" data-s="0">
+        <h3>Una app táctil para revisar en el campo</h3>
+        <p>Quien revisa marca cada planta con botones grandes, pensados para usarse con guantes y con prisa.</p>
+      </div>
+      <div class="paso" data-s="1">
+        <h3>Un tablero para Dirección</h3>
+        <p>Dirección ve el avance de cada módulo y lo que necesita atención, sin esperar el reporte en papel.</p>
+      </div>
+      <div class="paso" data-s="2">
+        <h3>Trazabilidad por lote, aun sin internet</h3>
+        <p>Cada lote guarda su historia completa. Si no hay señal, la app sigue funcionando y se sincroniza después.</p>
+        <ul class="chips"><li>Ionic + Angular</li><li>Capacitor (Android)</li><li>Laravel</li><li>MySQL</li></ul>
+      </div>
+      <div class="paso" data-s="2">
+        <h3>El resultado</h3>
+        <p class="pend">Pendiente: aquí va un resultado real de Gaya, por ejemplo horas ahorradas por semana o lotes registrados.</p>
+        <a class="btn btn-wa" href="https://gayacalidad.0bsi.workers.dev/" target="_blank" rel="noopener" style="align-self:flex-start">Ver la demo de Gaya Calidad</a>
+      </div>
+    </div>
+    <div class="sticky">
+      <div class="dev" role="img" aria-label="Pantallas de Gaya Calidad con datos de ejemplo">
+        <div class="scr act">
+          <header><strong>Revisión</strong><span>Lote 0427, planta 112</span></header>
+          <div class="big3"><button class="b" tabindex="-1">B<small>Buena</small></button><button class="d" tabindex="-1">D<small>Dudosa</small></button><button class="e" tabindex="-1">E<small>Enferma</small></button></div>
+        </div>
+        <div class="scr">
+          <header><strong>Tablero de Dirección</strong><span>Hoy</span></header>
+          <div class="mods">
+            <div><b>86%</b>Módulo 1, predio Norte</div>
+            <div class="warn"><b>71%</b>Módulo 2, predio Norte</div>
+            <div><b>90%</b>Módulo 3, predio Sur</div>
+            <div><b>80%</b>Módulo 4, predio Sur</div>
+          </div>
+        </div>
+        <div class="scr">
+          <header><strong>Lote 0427</strong><span>Trazabilidad</span></header>
+          <ul class="tl">
+            <li>Recepción<span>2 nov</span></li>
+            <li>Beneficiado<span>5 nov</span></li>
+            <li>Secado al sol<span>12 nov</span></li>
+            <li class="now">Clasificación<span>en curso</span></li>
+            <li style="opacity:.5">Empaque</li>
+          </ul>
+          <div class="off">Sin señal: 14 registros se enviarán al reconectar.</div>
+        </div>
+      </div>
+      <p class="cap">Datos de ejemplo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. EQUIPO -->
+<section class="band" id="equipo" style="padding-top:0">
+  <div class="wrap">
+    <h2 class="rv">Las personas detrás de OBSI</h2>
+    <div class="team">
+      <article class="mem rv"><div class="ava">JP</div><h3>Josué Pérez Tapia</h3><p>Director general y líder de backend</p><p class="pend">Foto pendiente</p></article>
+      <article class="mem rv"><div class="ava">AC</div><h3>Andrey Emilio Cabriales Ramírez</h3><p>Director de producto y desarrollo web</p><p class="pend">Foto pendiente</p></article>
+      <article class="mem rv"><div class="ava">ÁA</div><h3>Ángel de Gabriel Aparicio Maldonado</h3><p>Desarrollador móvil</p><p class="pend">Foto pendiente</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 8. PREGUNTAS -->
+<section class="band light" id="preguntas">
+  <div class="wrap">
+    <h2 class="rv">Preguntas frecuentes</h2>
+    <div class="faq" id="faq"></div>
+  </div>
+</section>
+
+<!-- 9. CIERRE -->
+<section class="band close" id="contacto">
+  <div class="wrap">
+    <h2 class="rv">¿Tienes un proceso que te quita tiempo? Platiquémoslo</h2>
+    <div class="chat" id="chat" aria-hidden="true">
+      <small>WhatsApp de OBSI</small>
+      <div class="bub" id="bub"><span class="typing"><i></i><i></i><i></i></span></div>
+    </div>
+    <a class="btn btn-wa wa" href="#" data-t="Hola OBSI, quiero platicar sobre un proyecto.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg>
+      Escribir por WhatsApp
+    </a>
+    <p class="contact">O llámanos al <a href="tel:+527821663819">782 166 3819</a> o escribe a <a href="mailto:contacto.obsi@gmail.com">contacto.obsi@gmail.com</a></p>
+  </div>
+</section>
+</main>
+
+<!-- 10. PIE -->
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#inicio" aria-label="OBSI, inicio"><img src="logo/obsi-isotipo.webp" alt="" width="451" height="496" style="height:34px;width:auto"><img src="logo/obsi-texto-blanco.svg" alt="OBSI" style="height:16px;width:auto"></a>
+      <p style="margin-top:14px;max-width:36ch">Software a la medida, hecho en Veracruz, México.</p>
+    </div>
+    <div><h4>Contacto</h4><ul><li>782 166 3819</li><li>contacto.obsi@gmail.com</li><li>Veracruz, México</li></ul></div>
+    <div><h4>Sitio</h4><ul><li><a href="#servicios">Servicios</a></li><li><a href="#gaya">Proyectos</a></li><li><a href="#equipo">Equipo</a></li><li><span class="pend" style="padding:2px 8px;font-size:13px">Aviso de privacidad pendiente</span></li></ul></div>
+  </div>
+</footer>
+
+<div class="mbar"><a class="btn btn-wa wa" href="#" data-t="Hola OBSI, quiero platicar sobre un proyecto.">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg>Platicar por WhatsApp</a></div>
+
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SMALL = matchMedia('(max-width: 819px)').matches;
+const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/* enlaces de WhatsApp con texto prellenado */
+for (const a of document.querySelectorAll('.wa')) {
+  a.href = 'https://wa.me/527821663819?text=' + encodeURIComponent(a.dataset.t || 'Hola OBSI');
+  a.target = '_blank'; a.rel = 'noopener';
+}
+
+/* preguntas: datos en un arreglo */
+const faqs = [
+  ['¿Cuánto cuesta?', 'Depende de lo que necesites. Después de la primera plática te damos una propuesta sin compromiso.'],
+  ['¿Cuánto tarda?', 'Un proyecto sencillo toma algunas semanas; un sistema completo, algunos meses. Lo platicamos al inicio.'],
+  ['¿Necesito saber de tecnología?', 'No. Tú conoces tu negocio y nosotros nos encargamos de la parte técnica.'],
+  ['¿Dan soporte después?', 'Sí. Ofrecemos mantenimiento y mejoras cuando el sistema ya está en uso.']
+];
+const faq = document.getElementById('faq');
+faq.innerHTML = faqs.map((f, i) => `<div class="q"><button aria-expanded="false" aria-controls="a${i}" id="q${i}">${f[0]}<span class="pm" aria-hidden="true"></span></button><div class="ans" id="a${i}" role="region" aria-labelledby="q${i}"><div><p>${f[1]}</p></div></div></div>`).join('');
+faq.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const q = b.parentElement, open = !q.classList.contains('open');
+  for (const o of faq.querySelectorAll('.q.open')) { o.classList.remove('open'); o.firstElementChild.setAttribute('aria-expanded', 'false'); }
+  if (open) { q.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
+});
+
+/* título palabra por palabra (máscara) */
+const h1 = document.getElementById('h1');
+h1.setAttribute('aria-label', h1.textContent);
+h1.innerHTML = h1.textContent.split(' ').map((w, i) => `<span class="w" aria-hidden="true"><span style="transition-delay:${i * 45}ms">${w}</span></span>`).join(' ');
+
+/* contador: un solo requestAnimationFrame para todos */
+const queue = [];
+let running = false;
+function countUp(el) {
+  const to = +el.dataset.to;
+  if (RM) { el.textContent = to; return; }
+  el.setAttribute('aria-hidden', 'true');
+  queue.push({ el, to, t0: performance.now(), last: -1 });
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+function tick(now) {
+  for (let i = queue.length - 1; i >= 0; i--) {
+    const c = queue[i], p = Math.min(1, (now - c.t0) / 800);
+    const v = Math.round(c.to * (1 - Math.pow(2, -10 * p)));
+    if (v !== c.last) { c.el.textContent = v; c.last = v; }
+    if (p >= 1) { c.el.textContent = c.to; c.el.removeAttribute('aria-hidden'); queue.splice(i, 1); }
+  }
+  if (queue.length) requestAnimationFrame(tick); else running = false;
+}
+
+/* entrada del hero tras el primer pintado */
+const hero = document.getElementById('hero'), stage = document.getElementById('stage'), gd = document.getElementById('gd');
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  hero.classList.add('in');
+  stage.style.setProperty('--h', stage.clientHeight + 'px');
+  const showDash = () => { gd.classList.add('on'); gd.querySelectorAll('.count').forEach(countUp); };
+  if (RM) { stage.classList.add('go'); showDash(); return; }
+  gd.querySelector('.count').textContent = '0';
+  setTimeout(() => stage.classList.add('go'), 1100);
+  setTimeout(showDash, SMALL ? 1400 : 1850);
+}));
+
+/* aparición al hacer scroll, una sola vez, con escalonado por grupo */
+const io = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    const el = e.target, sibs = [...el.parentElement.children].filter(s => s.classList.contains('rv'));
+    el.style.transitionDelay = (RM ? 0 : Math.max(0, sibs.indexOf(el)) * 80) + 'ms';
+    el.classList.add('in');
+    if (!FINE && el.classList.contains('srv')) setTimeout(() => el.classList.add('play'), 500);
+    io.unobserve(el);
+  }
+}, { rootMargin: '0px 0px -10% 0px' });
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+/* en táctil: tocar una mini-escena la repite */
+if (!FINE) document.querySelectorAll('.scene').forEach(s => s.addEventListener('touchstart', () => {
+  const c = s.closest('.srv'); c.classList.remove('play'); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('play')));
+}, { passive: true }));
+
+/* navegación: sólida al bajar, se esconde al bajar y vuelve al subir; línea del proceso atada al scroll */
+const nav = document.getElementById('nav'), steps = document.getElementById('steps'), track = document.querySelector('.track'), lis = steps.querySelectorAll('li');
+let lastY = scrollY, ticking = false, stepsVisible = false;
+new IntersectionObserver(([e]) => { stepsVisible = e.isIntersecting; onScroll(); }, { rootMargin: '0px 0px -10% 0px' }).observe(steps);
+function frame() {
+  ticking = false;
+  const y = scrollY;
+  nav.classList.toggle('solid', y > 40);
+  nav.classList.toggle('hide', y > 300 && y > lastY + 4);
+  if (y < lastY - 4) nav.classList.remove('hide');
+  lastY = y;
+  if (stepsVisible) {
+    const r = steps.getBoundingClientRect(), vh = innerHeight;
+    const p = Math.min(1, Math.max(0, (vh * .8 - r.top) / (r.height + vh * .2)));
+    track.style.setProperty('--p', RM ? 1 : p.toFixed(3));
+    lis.forEach((li, i) => li.classList.toggle('on', RM || p >= i / (lis.length - 1) - .02));
+  }
+}
+function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
+addEventListener('scroll', onScroll, { passive: true });
+
+/* caso Gaya: la pantalla fija cambia según el paso que está al centro */
+const pasos = document.querySelectorAll('.paso'), scrs = document.querySelectorAll('.scr');
+const caseIO = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    pasos.forEach(p => p.classList.toggle('act', p === e.target));
+    scrs.forEach((s, i) => s.classList.toggle('act', i === +e.target.dataset.s));
+  }
+}, { rootMargin: '-45% 0px -45% 0px' });
+pasos.forEach(p => caseIO.observe(p));
+
+/* equipo: inclinación con el puntero (solo escritorio) */
+if (FINE && !RM) document.querySelectorAll('.mem').forEach(m => {
+  m.addEventListener('pointermove', e => {
+    const r = m.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    m.classList.add('move'); m.style.setProperty('--ry', (x * 8).toFixed(2) + 'deg'); m.style.setProperty('--rx', (-y * 8).toFixed(2) + 'deg');
+  });
+  m.addEventListener('pointerleave', () => { m.classList.remove('move'); m.style.setProperty('--ry', '0deg'); m.style.setProperty('--rx', '0deg'); });
+});
+
+/* cierre: la burbuja "se escribe" sola al aparecer */
+const bub = document.getElementById('bub'), msg = 'Hola OBSI, quiero platicar sobre un proyecto.';
+const chatIO = new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting) return;
+  chatIO.disconnect();
+  if (RM) { bub.textContent = msg; return; }
+  setTimeout(() => {
+    let i = 0; bub.textContent = '';
+    const t = setInterval(() => { bub.textContent = msg.slice(0, ++i); if (i >= msg.length) clearInterval(t); }, 32);
+  }, 900);
+}, { threshold: .6 });
+chatIO.observe(document.getElementById('chat'));
+}
+</script>
+</body>
+</html>

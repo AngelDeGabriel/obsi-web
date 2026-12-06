@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBSI · Software a la medida en Veracruz</title>
+<meta name="description" content="OBSI hace software a la medida en Veracruz, México: apps móviles, sistemas web y automatización para negocios que hoy trabajan en papel, Excel o WhatsApp.">
+<meta name="theme-color" content="#071228">
+<link rel="icon" href="assets/logo/obsi-favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo/obsi-apple-touch-180.png">
+<link rel="preload" href="assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="css/estilos.css">
+<!-- Animaciones: un <link> por animación, en el mismo orden que sus data-anim (ver CLAUDE.md). -->
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></symbol>
+</svg>
+
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<!-- 1. NAVEGACIÓN -->
+<header class="nav">
+  <div class="contenedor nav__fila">
+    <a class="marca" href="#inicio" aria-label="OBSI, ir al inicio">
+      <img class="marca__iso" src="assets/logo/obsi-isotipo-96.webp" alt="" width="88" height="96">
+      <img class="marca__texto" src="assets/logo/obsi-texto-blanco.svg" alt="" width="59" height="18">
+    </a>
+    <nav class="nav__menu" aria-label="Principal">
+      <ul>
+        <li><a href="#servicios">Servicios</a></li>
+        <li><a href="#gaya">Proyectos</a></li>
+        <li><a href="#equipo">Equipo</a></li>
+        <li><a href="#preguntas">Preguntas</a></li>
+      </ul>
+    </nav>
+    <a class="boton boton--wa boton--chico nav__wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20quiero%20platicar%20sobre%20un%20proyecto." target="_blank" rel="noopener">
+      <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+      Platiquemos
+    </a>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- 2. HERO -->
+<section class="hero" id="inicio" aria-labelledby="hero-titulo">
+  <div class="contenedor reticula">
+    <div class="hero__texto">
+      <h1 id="hero-titulo">Convertimos el papel y el Excel de tu negocio en apps y sistemas</h1>
+      <p class="entrada hero__sub">Software a la medida que hace crecer tu negocio, hecho en Veracruz. Platicamos contigo, lo construimos en entregas cortas y te acompañamos después del lanzamiento.</p>
+      <div class="hero__acciones">
+        <a class="boton boton--wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20vi%20su%20p%C3%A1gina%20y%20quiero%20platicar%20sobre%20mi%20negocio." target="_blank" rel="noopener">
+          <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+          Platicar por WhatsApp
+        </a>
+        <a class="boton boton--discreto" href="#gaya">Ver un proyecto real</a>
+      </div>
+    </div>
+
+    <figure class="hero__pantalla">
+      <div class="escena-hero">
+        <div class="dispositivo">
+          <div class="gaya tablero" role="img" aria-label="Tablero de Dirección de Gaya Calidad con datos de ejemplo: 410 revisiones y lotes por etapa">
+            <div class="gaya__barra-sup">
+              <strong>Tablero de Dirección</strong>
+              <span class="gaya__pastilla">Hoy</span>
+            </div>
+            <div class="gaya__tarjeta">
+              <h3 class="gaya__titulo">Revisiones por estado</h3>
+              <div class="dona">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="dona__fondo" cx="60" cy="60" r="50"/>
+                  <circle class="dona__seg dona__seg--b" cx="60" cy="60" r="50" pathLength="100" style="--largo:78;--giro:0"/>
+                  <circle class="dona__seg dona__seg--d" cx="60" cy="60" r="50" pathLength="100" style="--largo:15;--giro:78"/>
+                  <circle class="dona__seg dona__seg--e" cx="60" cy="60" r="50" pathLength="100" style="--largo:7;--giro:93"/>
+                </svg>
+                <p class="dona__centro"><b class="cifra">410</b><span>revisiones</span></p>
+              </div>
+              <ul class="leyenda">
+                <li><i class="est-b"></i>B 78%</li>
+                <li><i class="est-d"></i>D 15%</li>
+                <li><i class="est-e"></i>E 7%</li>
+              </ul>
+            </div>
+            <div class="gaya__tarjeta barras">
+              <h3 class="gaya__titulo">Lotes por etapa</h3>
+              <p><span>Recepción</span><span class="barras__pista"><i style="--valor:.92"></i></span><b>12</b></p>
+              <p><span>Secado</span><span class="barras__pista"><i style="--valor:.70"></i></span><b>9</b></p>
+              <p><span>Clasificado</span><span class="barras__pista"><i style="--valor:.46"></i></span><b>6</b></p>
+              <p><span>Empaque</span><span class="barras__pista"><i style="--valor:.24"></i></span><b>3</b></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="nota">Gaya Calidad, nuestro proyecto en uso. Datos de ejemplo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 3. PRUEBA RÁPIDA -->
+<section class="franja" aria-label="Por qué confiar en OBSI">
+  <ul class="contenedor franja__lista">
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      <span><b>Hecho en Veracruz</b>, cerca de tu negocio</span>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+      <span><b>En uso con Gaya Vainilla y Especias</b>, en Gutiérrez Zamora</span>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg>
+      <span><b>Funciona sin internet</b>, aunque no haya señal</span>
+    </li>
+  </ul>
+</section>
+
+<!-- 4. SERVICIOS -->
+<section class="banda" id="servicios" aria-labelledby="servicios-titulo">
+  <div class="contenedor">
+    <div class="reticula encabezado">
+      <h2 class="encabezado__titulo" id="servicios-titulo">Hacemos el software que tu operación necesita, no uno de catálogo</h2>
+      <p class="entrada encabezado__texto">Si hoy algo de tu negocio se lleva en papel, en Excel o por WhatsApp, lo podemos ordenar.</p>
+    </div>
+
+    <div class="reticula servicios">
+      <article class="servicio servicio--principal">
+        <img class="servicio__fondo" src="assets/logo/obsi-isotipo-360.webp" alt="" width="328" height="360" loading="lazy" decoding="async">
+        <p class="etiqueta">Lo que une todo</p>
+        <h3>Software a la medida</h3>
+        <p class="entrada">Primero entendemos cómo trabaja tu negocio. Luego diseñamos la solución y la seguimos cuidando cuando ya está en uso.</p>
+        <ul class="lista-check">
+          <li>Análisis de tu operación</li>
+          <li>Diseño de la solución</li>
+          <li>Soporte después del lanzamiento</li>
+        </ul>
+        <a class="boton boton--wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20me%20interesa%20software%20a%20la%20medida%20para%20mi%20negocio." target="_blank" rel="noopener">
+          <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+          Cuéntanos tu caso
+        </a>
+      </article>
+
+      <div class="servicios__lado">
+        <article class="servicio servicio--chico">
+          <div class="mini-escena mini-escena--movil" aria-hidden="true">
+            <span class="me-telefono"><span class="me-aviso"></span></span>
+          </div>
+          <div>
+            <h3>Apps móviles</h3>
+            <p>Android e iOS con una sola base de código: notificaciones, pagos, mapas y publicación en tiendas.</p>
+            <a class="enlace-wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20me%20interesa%20una%20app%20m%C3%B3vil." target="_blank" rel="noopener">Preguntar por una app</a>
+          </div>
+        </article>
+        <article class="servicio servicio--chico">
+          <div class="mini-escena mini-escena--web" aria-hidden="true">
+            <span class="me-tabla"><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div>
+            <h3>Sistemas web</h3>
+            <p>Paneles administrativos, portales para tus clientes y sitios rápidos.</p>
+            <a class="enlace-wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20me%20interesa%20un%20sistema%20web." target="_blank" rel="noopener">Preguntar por un sistema web</a>
+          </div>
+        </article>
+        <article class="servicio servicio--chico">
+          <div class="mini-escena mini-escena--auto" aria-hidden="true">
+            <span class="me-caja me-caja--a"></span><span class="me-caja me-caja--b"></span><span class="me-archivo"></span>
+          </div>
+          <div>
+            <h3>Automatización</h3>
+            <p>Sistemas que se conectan entre sí, reportes automáticos, bots y flujos con IA.</p>
+            <a class="enlace-wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20quiero%20automatizar%20un%20proceso%20de%20mi%20negocio." target="_blank" rel="noopener">Preguntar por automatización</a>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <p class="servicios__otro">¿Tu idea no encaja aquí? <a href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20tengo%20una%20idea%20que%20no%20encaja%20en%20sus%20servicios%20y%20quiero%20una%20propuesta." target="_blank" rel="noopener">Pídenos una propuesta</a>.</p>
+  </div>
+</section>
+
+<!-- 5. PROCESO -->
+<section class="banda banda--clara" id="proceso" aria-labelledby="proceso-titulo">
+  <div class="contenedor">
+    <h2 id="proceso-titulo">Así trabajamos contigo</h2>
+    <p class="entrada proceso__intro">No necesitas saber de tecnología. Tú conoces tu negocio; nosotros nos encargamos de la parte técnica.</p>
+    <div class="proceso">
+      <span class="proceso__linea" aria-hidden="true"><i></i></span>
+      <ol class="proceso__pasos">
+        <li class="paso">
+          <span class="paso__num" aria-hidden="true">1</span>
+          <h3>Platicamos</h3>
+          <p>Nos cuentas cómo trabajas hoy. Es gratis y sin compromiso: después de la primera plática te damos una propuesta.</p>
+        </li>
+        <li class="paso">
+          <span class="paso__num" aria-hidden="true">2</span>
+          <h3>Diseñamos y construimos</h3>
+          <p>Avanzamos en entregas cortas, para que veas el sistema crecer desde el principio.</p>
+        </li>
+        <li class="paso">
+          <span class="paso__num" aria-hidden="true">3</span>
+          <h3>Lanzamos y te capacitamos</h3>
+          <p>Te acompañamos en el lanzamiento, capacitamos a tu equipo y seguimos con el soporte.</p>
+        </li>
+      </ol>
+    </div>
+    <a class="boton boton--marino proceso__accion" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20quiero%20agendar%20la%20primera%20pl%C3%A1tica." target="_blank" rel="noopener">
+      <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+      Agendar la primera plática
+    </a>
+  </div>
+</section>
+
+<!-- 6. CASO GAYA -->
+<section class="banda" id="gaya" aria-labelledby="gaya-titulo">
+  <div class="contenedor reticula caso">
+    <div class="caso__texto">
+      <p class="etiqueta">Proyecto destacado</p>
+      <h2 id="gaya-titulo">Gaya Calidad</h2>
+      <p class="entrada caso__intro">Sistema de calidad e inocuidad para el beneficiado de vainilla, hecho para Gaya Vainilla y Especias, en Gutiérrez Zamora, Veracruz. Hoy está en beta.</p>
+
+      <div class="caso__paso" data-pantalla="0">
+        <h3>El problema</h3>
+        <p>El control de calidad del beneficiado se llevaba en papel.</p>
+      </div>
+      <div class="caso__paso" data-pantalla="0">
+        <h3>Una app táctil</h3>
+        <p>La revisión se captura en una app pensada para tocar, directo donde se hace el trabajo.</p>
+      </div>
+      <div class="caso__paso" data-pantalla="1">
+        <h3>Un tablero para Dirección</h3>
+        <p>Dirección consulta cómo va la calidad sin esperar a que llegue el reporte en papel.</p>
+      </div>
+      <div class="caso__paso" data-pantalla="2">
+        <h3>Trazabilidad por lote, sin internet</h3>
+        <p>Cada lote guarda su historia. La app sigue funcionando aunque no haya señal.</p>
+        <ul class="chips" aria-label="Tecnologías">
+          <li>Ionic + Angular</li><li>Capacitor</li><li>Laravel</li><li>MySQL</li>
+        </ul>
+      </div>
+      <div class="caso__paso" data-pantalla="2">
+        <h3>El resultado</h3>
+        <p class="pendiente">Pendiente: resultado real de Gaya (por ejemplo, tiempo ahorrado, lotes registrados o papel que dejó de usarse) y confirmar que Gaya acepta salir con su nombre y logo.</p>
+        <div class="caso__acciones">
+          <a class="boton boton--claro" href="https://gayacalidad.0bsi.workers.dev/" target="_blank" rel="noopener">Ver la demo</a>
+          <a class="boton boton--wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20vi%20el%20proyecto%20de%20Gaya%20Calidad%20y%20quiero%20algo%20parecido%20para%20mi%20negocio." target="_blank" rel="noopener">
+            <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+            Quiero algo así
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <figure class="caso__visor">
+      <div class="dispositivo caso__dispositivo">
+        <div class="gaya caso__pantalla" data-pantalla="0" role="img" aria-label="App táctil de revisión de Gaya Calidad con datos de ejemplo">
+          <div class="gaya__barra-sup"><strong>Revisión</strong><span>Lote 0427 · muestra 12</span></div>
+          <p class="gaya__pregunta">Estado de la muestra</p>
+          <div class="gaya-estados">
+            <span class="est est-b">B</span><span class="est est-d">D</span><span class="est est-e">E</span>
+          </div>
+        </div>
+        <div class="gaya caso__pantalla" data-pantalla="1" role="img" aria-label="Tablero de Dirección de Gaya Calidad con datos de ejemplo">
+          <div class="gaya__barra-sup"><strong>Tablero de Dirección</strong><span class="gaya__pastilla">Hoy</span></div>
+          <div class="gaya-modulos">
+            <div><b>86%</b>Lotes en estado B</div>
+            <div class="aviso"><b>3</b>Lotes por revisar</div>
+            <div><b>410</b>Revisiones</div>
+            <div><b>30</b>Lotes activos</div>
+          </div>
+        </div>
+        <div class="gaya caso__pantalla" data-pantalla="2" role="img" aria-label="Historia del lote 0427 en Gaya Calidad con datos de ejemplo">
+          <div class="gaya__barra-sup"><strong>Lote 0427</strong><span>Trazabilidad</span></div>
+          <ol class="gaya-historia">
+            <li>Recepción<span>2 nov</span></li>
+            <li>Secado<span>12 nov</span></li>
+            <li class="ahora">Clasificado<span>en curso</span></li>
+            <li class="futuro">Empaque</li>
+          </ol>
+          <p class="gaya-sin-senal">Sin señal · 14 registros guardados en el equipo</p>
+        </div>
+      </div>
+      <figcaption class="nota">Pantallas de Gaya Calidad. Datos de ejemplo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 7. EQUIPO -->
+<section class="banda banda--sin-arriba" id="equipo" aria-labelledby="equipo-titulo">
+  <div class="contenedor">
+    <h2 id="equipo-titulo">Las personas detrás de OBSI</h2>
+    <p class="entrada equipo__intro">Somos un equipo pequeño en Veracruz. Platicas directo con quienes construyen tu sistema.</p>
+    <div class="reticula equipo">
+      <article class="persona">
+        <div class="persona__foto" aria-hidden="true">JP</div>
+        <h3>Josué Pérez Tapia</h3>
+        <p class="persona__rol">CEO y backend</p>
+        <p class="pendiente">Pendiente: foto y una línea personal.</p>
+      </article>
+      <article class="persona">
+        <div class="persona__foto" aria-hidden="true">AC</div>
+        <h3>Andrey Emilio Cabriales Ramírez</h3>
+        <p class="persona__rol">Producto y web</p>
+        <p class="pendiente">Pendiente: foto y una línea personal.</p>
+      </article>
+      <article class="persona">
+        <div class="persona__foto" aria-hidden="true">ÁA</div>
+        <h3>Ángel de Gabriel Aparicio Maldonado</h3>
+        <p class="persona__rol">Desarrollo móvil</p>
+        <p class="pendiente">Pendiente: foto y una línea personal.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 8. PREGUNTAS -->
+<section class="banda banda--clara" id="preguntas" aria-labelledby="preguntas-titulo">
+  <div class="contenedor">
+    <h2 id="preguntas-titulo">Preguntas frecuentes</h2>
+    <div class="preguntas">
+      <div class="pregunta">
+        <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r1" id="p1">¿Cuánto cuesta?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
+        <div class="pregunta__respuesta" id="r1" role="region" aria-labelledby="p1"><div><p>Depende de lo que necesites. Después de la primera plática te damos una propuesta sin compromiso.</p></div></div>
+      </div>
+      <div class="pregunta">
+        <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r2" id="p2">¿Cuánto tiempo tarda?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
+        <div class="pregunta__respuesta" id="r2" role="region" aria-labelledby="p2"><div><p>Algunas semanas para lo sencillo y algunos meses para un sistema completo.</p></div></div>
+      </div>
+      <div class="pregunta">
+        <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r3" id="p3">¿Necesito saber de tecnología?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
+        <div class="pregunta__respuesta" id="r3" role="region" aria-labelledby="p3"><div><p>No. Tú conoces tu negocio y nosotros nos encargamos de la parte técnica.</p></div></div>
+      </div>
+      <div class="pregunta">
+        <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r4" id="p4">¿Hay soporte después?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
+        <div class="pregunta__respuesta" id="r4" role="region" aria-labelledby="p4"><div><p>Sí. Seguimos contigo cuando el sistema ya está en uso.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. CIERRE -->
+<section class="banda cierre" id="contacto" aria-labelledby="cierre-titulo">
+  <div class="contenedor cierre__contenido">
+    <h2 id="cierre-titulo">¿Tienes un proceso que te quita tiempo? Platiquémoslo</h2>
+    <div class="chat" aria-hidden="true">
+      <p class="chat__encabezado">WhatsApp de OBSI</p>
+      <p class="chat__burbuja"><span class="chat__texto">Hola OBSI, tengo un proceso que me quita tiempo y quiero platicarlo.</span></p>
+    </div>
+    <a class="boton boton--wa boton--grande" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20tengo%20un%20proceso%20que%20me%20quita%20tiempo%20y%20quiero%20platicarlo." target="_blank" rel="noopener">
+      <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+      Escribir por WhatsApp
+    </a>
+    <p class="cierre__datos">O llámanos al <a href="tel:+527821663819">782 166 3819</a> o escribe a <a href="mailto:contacto.obsi@gmail.com">contacto.obsi@gmail.com</a></p>
+  </div>
+</section>
+
+</main>
+
+<!-- 10. PIE -->
+<footer class="pie">
+  <div class="contenedor reticula">
+    <div class="pie__marca">
+      <a class="marca" href="#inicio" aria-label="OBSI, ir al inicio">
+        <img class="marca__iso" src="assets/logo/obsi-isotipo-96.webp" alt="" width="88" height="96" loading="lazy">
+        <img class="marca__texto" src="assets/logo/obsi-texto-blanco.svg" alt="" width="59" height="18" loading="lazy">
+      </a>
+      <p>Software a la medida, hecho en Veracruz, México.</p>
+    </div>
+    <div class="pie__col">
+      <h2>Contacto</h2>
+      <ul>
+        <li><a href="tel:+527821663819">782 166 3819</a></li>
+        <li><a href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20los%20contacto%20desde%20su%20p%C3%A1gina." target="_blank" rel="noopener">WhatsApp</a></li>
+        <li><a href="mailto:contacto.obsi@gmail.com">contacto.obsi@gmail.com</a></li>
+        <li>Veracruz, México</li>
+      </ul>
+    </div>
+    <div class="pie__col">
+      <h2>Sitio</h2>
+      <ul>
+        <li><a href="#servicios">Servicios</a></li>
+        <li><a href="#gaya">Proyectos</a></li>
+        <li><a href="#equipo">Equipo</a></li>
+        <li><a href="#preguntas">Preguntas</a></li>
+      </ul>
+      <p class="pendiente pendiente--chico">Pendiente: aviso de privacidad.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- Barra fija de WhatsApp (solo celular) -->
+<div class="barra-movil">
+  <a class="boton boton--wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20los%20encontr%C3%A9%20en%20su%20p%C3%A1gina%20y%20quiero%20platicar." target="_blank" rel="noopener">
+    <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+    Platicar por WhatsApp
+  </a>
+</div>
+
+</body>
+</html>
