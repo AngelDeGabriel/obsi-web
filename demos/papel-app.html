@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo · del papel a la app · OBSI</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/logo/obsi-favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preload" href="../assets/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="../css/estilos.css">
+<link rel="stylesheet" href="../css/animaciones/papel-app.css">
+<style>
+  /* Solo para la demo: controles y simulación de la entrada del hero. */
+  .demo { min-height: 100svh; display: grid; align-content: center; gap: 28px; padding-block: 40px; }
+  .demo__controles { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .demo__controles h1 { font-size: 22px; margin-right: auto; }
+  .velocidad { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--fosa); border: 0; margin: 0; }
+  .velocidad legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .velocidad label { position: relative; }
+  .velocidad input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .velocidad span { display: grid; place-items: center; min-width: 64px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--niebla); font-weight: 600; }
+  .velocidad input:checked + span { background: var(--zafiro); color: var(--tinta); }
+  .velocidad input:focus-visible + span { outline: 3px solid var(--destello); outline-offset: 2px; }
+  .demo__escenario { width: min(100%, 620px); }
+  .demo__pantalla { opacity: 0; transform: translateY(16px); }
+  .demo__pantalla.entra { opacity: 1; transform: none;
+    transition: opacity calc(var(--t-larga) * var(--lentitud, 1)) var(--ease), transform calc(var(--t-larga) * var(--lentitud, 1)) var(--ease); }
+  .demo__linea { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--niebla); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .demo__linea li b { color: var(--tinta); font-weight: 600; }
+  .demo__nota { color: var(--niebla); font-size: 14px; }
+  @media (max-width: 819px) { body { padding-bottom: 0; } }
+</style>
+</head>
+<body>
+<main class="contenedor demo">
+  <div class="demo__controles">
+    <h1>Del papel a la app</h1>
+    <button class="boton boton--wa" type="button" id="repetir">Repetir</button>
+    <fieldset class="velocidad">
+      <legend>Velocidad</legend>
+      <label><input type="radio" name="vel" value="1" checked><span>100 %</span></label>
+      <label><input type="radio" name="vel" value="2"><span>50 %</span></label>
+      <label><input type="radio" name="vel" value="4"><span>25 %</span></label>
+    </fieldset>
+  </div>
+
+  <!-- Simula la sección del hero: data-anim="hero-entrada" solo para que papel-app
+       espere su evento; la entrada aquí es un fundido simple hecho por esta demo. -->
+  <section class="demo__escenario" data-anim="hero-entrada" id="hero">
+    <figure class="hero__pantalla demo__pantalla" id="pantalla">
+      <div class="escena-hero" data-anim="papel-app" id="escena">
+        <div class="dispositivo">
+          <div class="gaya tablero" role="img" aria-label="Tablero de Dirección de Gaya Calidad con datos de ejemplo: 410 revisiones y lotes por etapa">
+            <div class="gaya__barra-sup">
+              <strong>Tablero de Dirección</strong>
+              <span class="gaya__pastilla">Hoy</span>
+            </div>
+            <div class="gaya__tarjeta">
+              <h3 class="gaya__titulo">Revisiones por estado</h3>
+              <div class="dona">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="dona__fondo" cx="60" cy="60" r="50"/>
+                  <circle class="dona__seg dona__seg--b" cx="60" cy="60" r="50" pathLength="100" style="--largo:78;--giro:0"/>
+                  <circle class="dona__seg dona__seg--d" cx="60" cy="60" r="50" pathLength="100" style="--largo:15;--giro:78"/>
+                  <circle class="dona__seg dona__seg--e" cx="60" cy="60" r="50" pathLength="100" style="--largo:7;--giro:93"/>
+                </svg>
+                <p class="dona__centro"><b class="cifra">410</b><span>revisiones</span></p>
+              </div>
+              <ul class="leyenda">
+                <li><i class="est-b"></i>B 78%</li>
+                <li><i class="est-d"></i>D 15%</li>
+                <li><i class="est-e"></i>E 7%</li>
+              </ul>
+            </div>
+            <div class="gaya__tarjeta barras">
+              <h3 class="gaya__titulo">Lotes por etapa</h3>
+              <p><span>Recepción</span><span class="barras__pista"><i style="--valor:.92"></i></span><b>12</b></p>
+              <p><span>Secado</span><span class="barras__pista"><i style="--valor:.70"></i></span><b>9</b></p>
+              <p><span>Clasificado</span><span class="barras__pista"><i style="--valor:.46"></i></span><b>6</b></p>
+              <p><span>Empaque</span><span class="barras__pista"><i style="--valor:.24"></i></span><b>3</b></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="nota">Gaya Calidad, nuestro proyecto en uso. Datos de ejemplo.</figcaption>
+    </figure>
+  </section>
+
+  <ol class="demo__linea" id="linea" aria-live="polite"></ol>
+  <p class="demo__nota" id="modo"></p>
+</main>
+
+<script type="module">
+  import { iniciar, repetir } from '../js/animaciones/papel-app.js';
+  import { modoLite, reducedMotion } from '../js/animaciones/util.js';
+
+  const raiz = document.documentElement;
+  const hero = document.getElementById('hero');
+  const pantalla = document.getElementById('pantalla');
+  const escena = document.getElementById('escena');
+  const linea = document.getElementById('linea');
+  const lento = () => Number(document.querySelector('input[name="vel"]:checked').value);
+
+  document.getElementById('modo').textContent = reducedMotion
+    ? 'Modo: menos movimiento (tablero final, sin hoja).'
+    : modoLite ? 'Modo: celular / lite (solo fundido de la hoja).' : 'Modo: escritorio (línea de luz y recorte).';
+
+  // Línea de tiempo: cuándo empieza cada fase, medido desde que termina la entrada.
+  let t0 = 0;
+  const marcar = (nombre) => {
+    const ms = Math.round(performance.now() - t0);
+    linea.insertAdjacentHTML('beforeend', `<li>${nombre} <b>${ms} ms</b></li>`);
+  };
+  const vistas = new Set();
+  new MutationObserver(() => {
+    for (const [clase, nombre] of [['pa-escaneo', 'escaneo'], ['pa-tablero', 'tablero'], ['pa-fin', 'fin']]) {
+      if (escena.classList.contains(clase) && !vistas.has(clase)) { vistas.add(clase); marcar(nombre); }
+    }
+  }).observe(escena, { attributes: true, attributeFilter: ['class'] });
+
+  // Simula la entrada del hero: la pantalla aparece y al terminar avisa.
+  // Cada llamada cancela la entrada anterior (si no, su aviso llegaría tarde).
+  let relojEntrada = 0;
+  let vuelta = 0;
+  function entrada() {
+    const esta = ++vuelta;
+    clearTimeout(relojEntrada);
+    linea.textContent = '';
+    vistas.clear();
+    delete hero.dataset.heroPantalla;
+    pantalla.classList.remove('entra');
+    void pantalla.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (esta !== vuelta) return;
+      pantalla.classList.add('entra');
+      relojEntrada = setTimeout(() => {
+        t0 = performance.now();
+        marcar('entrada del hero terminada');
+        hero.dataset.heroPantalla = 'lista';
+        hero.dispatchEvent(new CustomEvent('hero:pantalla-lista', { bubbles: true }));
+      }, 800 * lento());
+    }));
+  }
+
+  document.getElementById('repetir').addEventListener('click', () => { entrada(); repetir(escena); });
+  for (const r of document.querySelectorAll('input[name="vel"]')) {
+    r.addEventListener('change', () => {
+      raiz.style.setProperty('--lentitud', lento());
+      entrada();
+      repetir(escena);
+    });
+  }
+
+  iniciar([escena]);
+  entrada();
+</script>
+</body>
+</html>

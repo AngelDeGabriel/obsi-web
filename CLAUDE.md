@@ -30,8 +30,30 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
   `enCadaCuadro(fn)` (bucle único de rAF), `alHacerScroll(fn)` (listener único), `trasPrimerPintado`,
   `preparar` (will-change solo mientras anima), `contar` (count-up).
 - Prohibido: listeners de scroll propios, rAF propios, `will-change` permanente, `backdrop-filter`.
+- Demos aisladas en `demos/<nombre>.html` (usan `css/estilos.css` y el módulo real). `--lentitud` (1, 2, 4)
+  multiplica los tiempos de una animación para revisarla en cámara lenta; en el sitio no se define.
 
 ## Git
 - Un commit por animación. Probarla sola antes de integrarla.
 - Cada animación en su rama `anim/<nombre>`, una a la vez. Al terminar: explicar cómo probarla y detenerse.
-  Si se aprueba: unir a `main` y borrar la rama. Si se descarta: borrar la rama sin tocar `main`.
+- Netlify publica solo la lista blanca de `netlify.toml` (index.html, css, js, assets).
+
+## Flujo de cada animación
+1. Rama `anim/<nombre>` desde `main`; demo aislada si se pide; commit.
+2. Push de la rama y revisión en navegador: `python3 -m http.server 8765 --bind 127.0.0.1` en la rama,
+   `http://127.0.0.1:8765/` con DevTools en modo celular (390 px) además de escritorio.
+   Prueba en celular real solo al final del proyecto (entonces: `--bind 0.0.0.0` y la IP de la Mac
+   con `ipconfig getifaddr en0`, misma red wifi).
+3. Esperar el OK del dueño en esa revisión. Sin OK no se une nada.
+4. `git merge --no-ff anim/<nombre>` en `main`.
+5. Etiqueta anotada `vX.Y-<nombre>` y `git push origin main --follow-tags`.
+6. Borrar la rama local y remota (`git branch -d` y `git push origin --delete`).
+   Si se descarta: borrar la rama sin tocar `main`.
+- Pendiente: cuando se conecte Netlify, activar Branch deploys (Site configuration → Build & deploy →
+  Branches and deploy contexts → All) y usar `https://anim-<nombre>--<sitio>.netlify.app` en el paso 2.
+
+## Si algo se rompe
+- Netlify (inmediato, cuando esté conectado): Deploys → elegir el deploy anterior que funcionaba → **Publish deploy**.
+- Git: `git revert -m 1 <commit-del-merge>` en `main` y push. Crea un commit nuevo que deshace la animación.
+- Para volver a una versión etiquetada, revertir hasta ella; las etiquetas `vX.Y-<nombre>` marcan cada estado bueno.
+- **Nunca** `git reset --hard` ni `git push --force` en `main`.

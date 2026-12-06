@@ -155,17 +155,38 @@ const salida = (x) => 1 - Math.pow(1 - x, 3);
 /**
  * Cuenta de 0 a `hasta` en `duracion` ms usando el bucle único.
  * Mientras cuenta, el número queda aria-hidden; al terminar se restaura.
+ * Solo escribe el texto cuando cambia. Seguro: a duracion + 150 ms deja el
+ * valor final exacto aunque el bucle se haya pausado (pestaña oculta).
+ * @returns {() => void} función que termina ya, con el valor final
  */
 export function contar(el, hasta, duracion = 800) {
-  if (reducedMotion) { el.textContent = hasta; return; }
+  const final = String(hasta);
+  if (reducedMotion) { el.textContent = final; return () => {}; }
+
   el.setAttribute('aria-hidden', 'true');
   let inicio = 0;
-  enCadaCuadro((t) => {
+  let ultimo = el.textContent;
+  let hecho = false;
+
+  const terminar = () => {
+    if (hecho) return;
+    hecho = true;
+    cancelar();
+    clearTimeout(seguro);
+    el.textContent = final;
+    el.removeAttribute('aria-hidden');
+  };
+
+  const cancelar = enCadaCuadro((t) => {
     if (!inicio) inicio = t;
     const p = Math.min(1, (t - inicio) / duracion);
-    el.textContent = Math.round(hasta * salida(p));
+    // floor: el valor final aparece justo al cumplirse la duración, no antes.
+    const texto = String(p < 1 ? Math.floor(hasta * salida(p)) : hasta);
+    if (texto !== ultimo) { el.textContent = texto; ultimo = texto; }
     if (p < 1) return true;
-    el.removeAttribute('aria-hidden');
+    terminar();
     return false;
   });
+  const seguro = setTimeout(terminar, duracion + 150);
+  return terminar;
 }
