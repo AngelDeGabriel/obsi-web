@@ -1,0 +1,139 @@
+/* Hero · del papel a la app · media (clip-path una vez; celular: solo fundido)
+   Estados en .escena-hero:
+     pa-preparado → hoja encima, tablero vacío
+     pa-escaneo   → línea de luz + recorte de la hoja (o fundido en pa-lite)
+     pa-tablero   → dona, barras y cifra
+     pa-fin       → todo final, sin transiciones; la hoja deja de pintarse
+   --lentitud (1 por omisión) multiplica los tiempos: solo para revisar en la demo. */
+
+[data-anim~="papel-app"] {
+  --pa-lento: var(--lentitud, 1);
+  --pa-escaneo: calc(950ms * var(--pa-lento));
+  container-type: inline-size;
+}
+
+/* Antes de que el módulo prepare la escena, el tablero no se ve sin su hoja. */
+.js [data-anim~="papel-app"]:not(.pa-preparado, .pa-fin) .dispositivo { opacity: 0; }
+
+/* ---------- La hoja ---------- */
+[data-anim~="papel-app"] .papel-capa {
+  position: absolute;
+  inset: 5% 7%;
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+/* La sombra vive en su propia capa: el clip-path no la corta y se apaga con opacity. */
+[data-anim~="papel-app"] .papel-capa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  box-shadow: 0 18px 30px -12px rgba(0, 0, 0, .55);
+}
+[data-anim~="papel-app"] .papel {
+  position: absolute;
+  inset: 0;
+  padding: 6% 8%;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--hielo) 45%, #fff);
+  color: var(--zafiro);
+  font-family: var(--f-mano);
+  font-weight: 500;
+  clip-path: inset(0);
+}
+[data-anim~="papel-app"] .papel__titulo {
+  margin-bottom: 4%;
+  font-size: clamp(20px, 5.4cqi, 32px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+[data-anim~="papel-app"] .papel__filas li {
+  display: flex;
+  justify-content: space-between;
+  padding: 2.4% 2% 1.6%;
+  border-bottom: 1.5px solid var(--linea-clara);
+  font-size: clamp(16px, 4.2cqi, 25px);
+  line-height: 1.15;
+}
+
+/* ---------- Línea de luz ---------- */
+/* Recorre lo mismo que el borde del recorte: del borde de arriba al de abajo de la hoja. */
+[data-anim~="papel-app"] .escaneo {
+  position: absolute;
+  inset: 0 -3%;
+}
+[data-anim~="papel-app"] .escaneo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 3px;
+  background: var(--destello);
+  box-shadow: 0 0 22px 6px color-mix(in srgb, var(--destello) 55%, transparent);
+  opacity: 0;
+}
+
+/* ---------- Escaneo (escritorio) ---------- */
+[data-anim~="papel-app"].pa-escaneo .papel {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path var(--pa-escaneo) var(--ease);
+}
+[data-anim~="papel-app"].pa-escaneo .papel-capa::before {
+  opacity: 0;
+  transition: opacity var(--pa-escaneo) var(--ease);
+}
+[data-anim~="papel-app"].pa-escaneo .escaneo {
+  transform: translateY(100%);
+  transition: transform var(--pa-escaneo) var(--ease);
+}
+[data-anim~="papel-app"].pa-escaneo .escaneo::before {
+  animation: pa-luz var(--pa-escaneo) var(--ease) forwards;
+}
+@keyframes pa-luz {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; }
+  75%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Celular / modoLite: solo fundido de la hoja ---------- */
+[data-anim~="papel-app"].pa-lite .escaneo { display: none; }
+[data-anim~="papel-app"].pa-lite.pa-escaneo .papel { clip-path: inset(0); }
+[data-anim~="papel-app"].pa-lite.pa-escaneo .papel,
+[data-anim~="papel-app"].pa-lite.pa-escaneo .papel-capa::before {
+  opacity: 0;
+  transition: opacity calc(var(--t-media) * var(--pa-lento)) var(--ease);
+}
+
+/* ---------- Tablero ---------- */
+[data-anim~="papel-app"] :is(.dona, .barras__pista) { contain: layout paint; }
+
+[data-anim~="papel-app"].pa-preparado:not(.pa-tablero) .dona__seg { stroke-dashoffset: var(--largo); }
+[data-anim~="papel-app"].pa-preparado:not(.pa-tablero) .barras__pista i { transform: scaleX(0); }
+
+[data-anim~="papel-app"].pa-tablero .dona__seg {
+  transition: stroke-dashoffset calc(var(--t-larga) * var(--pa-lento)) var(--ease);
+}
+[data-anim~="papel-app"].pa-tablero .dona__seg--d { transition-delay: calc(250ms * var(--pa-lento)); }
+[data-anim~="papel-app"].pa-tablero .dona__seg--e { transition-delay: calc(450ms * var(--pa-lento)); }
+
+[data-anim~="papel-app"].pa-tablero .barras__pista i {
+  transition: transform calc(var(--t-media) * var(--pa-lento)) var(--ease);
+}
+[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(2) i { transition-delay: calc(80ms * var(--pa-lento)); }
+[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(3) i { transition-delay: calc(160ms * var(--pa-lento)); }
+[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(4) i { transition-delay: calc(240ms * var(--pa-lento)); }
+
+/* ---------- Fin y reinicio: sin transiciones; la hoja ya no se pinta ---------- */
+[data-anim~="papel-app"]:is(.pa-fin, .pa-reinicio) :is(.papel, .escaneo, .dona__seg, .barras__pista i),
+[data-anim~="papel-app"]:is(.pa-fin, .pa-reinicio) .papel-capa::before {
+  transition: none;
+}
+[data-anim~="papel-app"].pa-fin .papel-capa { visibility: hidden; }
+[data-anim~="papel-app"].pa-reinicio .escaneo::before { animation: none; }
+
+/* Menos movimiento: sin hoja, tablero final. */
+@media (prefers-reduced-motion: reduce) {
+  [data-anim~="papel-app"] .papel-capa { display: none; }
+}

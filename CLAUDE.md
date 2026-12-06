@@ -30,6 +30,8 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
   `enCadaCuadro(fn)` (bucle único de rAF), `alHacerScroll(fn)` (listener único), `trasPrimerPintado`,
   `preparar` (will-change solo mientras anima), `contar` (count-up).
 - Prohibido: listeners de scroll propios, rAF propios, `will-change` permanente, `backdrop-filter`.
+- Demos aisladas en `demos/<nombre>.html` (usan `css/estilos.css` y el módulo real). `--lentitud` (1, 2, 4)
+  multiplica los tiempos de una animación para revisarla en cámara lenta; en el sitio no se define.
 
 ## Git
 - Un commit por animación. Probarla sola antes de integrarla.
