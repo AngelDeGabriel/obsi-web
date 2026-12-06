@@ -40,15 +40,19 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
 
 ## Flujo de cada animación
 1. Rama `anim/<nombre>` desde `main`; demo aislada si se pide; commit.
-2. Push de la rama → link de vista previa de Netlify (branch deploy): `https://anim-<nombre>--<sitio>.netlify.app`.
-3. Esperar el OK del dueño en ese link (celular incluido). Sin OK no se une nada.
+2. Push de la rama y revisión local: `python3 -m http.server 8765 --bind 0.0.0.0` en la rama, y pasar
+   `http://<IP-de-la-Mac>:8765/` (IP con `ipconfig getifaddr en0`) para abrirla también en el celular,
+   en la misma red wifi.
+3. Esperar el OK del dueño en esa revisión (celular incluido). Sin OK no se une nada.
 4. `git merge --no-ff anim/<nombre>` en `main`.
 5. Etiqueta anotada `vX.Y-<nombre>` y `git push origin main --follow-tags`.
 6. Borrar la rama local y remota (`git branch -d` y `git push origin --delete`).
    Si se descarta: borrar la rama sin tocar `main`.
+- Pendiente: cuando se conecte Netlify, activar Branch deploys (Site configuration → Build & deploy →
+  Branches and deploy contexts → All) y usar `https://anim-<nombre>--<sitio>.netlify.app` en el paso 2.
 
 ## Si algo se rompe
-- Netlify (inmediato): Deploys → elegir el deploy anterior que funcionaba → **Publish deploy**.
+- Netlify (inmediato, cuando esté conectado): Deploys → elegir el deploy anterior que funcionaba → **Publish deploy**.
 - Git: `git revert -m 1 <commit-del-merge>` en `main` y push. Crea un commit nuevo que deshace la animación.
 - Para volver a una versión etiquetada, revertir hasta ella; las etiquetas `vX.Y-<nombre>` marcan cada estado bueno.
 - **Nunca** `git reset --hard` ni `git push --force` en `main`.
