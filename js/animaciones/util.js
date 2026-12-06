@@ -41,9 +41,27 @@ export function enCadaCuadro(fn) {
   return () => tareas.delete(fn);
 }
 
-/** Ejecuta fn después del primer pintado (doble requestAnimationFrame). */
+/**
+ * Ejecuta fn después del primer pintado: espera first-contentful-paint
+ * (si el navegador lo reporta) y luego un doble requestAnimationFrame.
+ */
 export function trasPrimerPintado(fn) {
-  requestAnimationFrame(() => requestAnimationFrame(fn));
+  const dobleCuadro = () => requestAnimationFrame(() => requestAnimationFrame(fn));
+  const esFcp = (e) => e.name === 'first-contentful-paint';
+  const soportado = window.PerformanceObserver?.supportedEntryTypes?.includes('paint');
+  if (!soportado || performance.getEntriesByType('paint').some(esFcp)) return dobleCuadro();
+
+  let hecho = false;
+  const listo = () => {
+    if (hecho) return;
+    hecho = true;
+    po.disconnect();
+    clearTimeout(tope);
+    dobleCuadro();
+  };
+  const po = new PerformanceObserver((lista) => { if (lista.getEntries().some(esFcp)) listo(); });
+  po.observe({ type: 'paint', buffered: true });
+  const tope = setTimeout(listo, 1000);
 }
 
 /* ---------- Listener único de scroll ---------- */

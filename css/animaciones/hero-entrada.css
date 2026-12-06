@@ -1,0 +1,52 @@
+/* Hero · entrada en capas · ligera (transform + opacity) */
+
+/* 0. Antes de que arranque el módulo: nada parpadea (solo si hay JS). */
+.js [data-anim~="hero-entrada"]:not(.he-preparado) :is(h1, .hero__sub, .hero__acciones, .hero__pantalla) {
+  opacity: 0;
+}
+
+/* 1. Preparado: palabras dentro de su máscara, capas abajo y transparentes. */
+[data-anim~="hero-entrada"] .he-palabra {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Margen extra para que la máscara no corte la p, g, y */
+  padding-bottom: .14em;
+  margin-bottom: -.14em;
+}
+[data-anim~="hero-entrada"] .he-palabra > span {
+  display: inline-block;
+  transform: translateY(110%);
+  transition: transform var(--t-larga) var(--ease);
+  transition-delay: calc(var(--i) * 45ms);
+}
+[data-anim~="hero-entrada"].he-preparado :is(.hero__sub, .hero__acciones, .hero__pantalla) {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--t-media) var(--ease),
+    transform var(--t-media) var(--ease);
+}
+[data-anim~="hero-entrada"].he-preparado .hero__sub      { transition-delay: calc(var(--he-n) * 45ms + 60ms); }
+[data-anim~="hero-entrada"].he-preparado .hero__acciones { transition-delay: calc(var(--he-n) * 45ms + 160ms); }
+[data-anim~="hero-entrada"].he-preparado .hero__pantalla {
+  transition-duration: var(--t-larga);
+  transition-delay: calc(var(--he-n) * 45ms + 260ms);
+}
+
+/* 2. Activo: todo a su lugar. */
+[data-anim~="hero-entrada"].he-activo .he-palabra > span { transform: none; }
+[data-anim~="hero-entrada"].he-activo :is(.hero__sub, .hero__acciones, .hero__pantalla) {
+  opacity: 1;
+  transform: none;
+}
+
+/* Menos movimiento: sin desplazamientos, un solo fundido de 200 ms. */
+@media (prefers-reduced-motion: reduce) {
+  [data-anim~="hero-entrada"] .he-palabra > span,
+  [data-anim~="hero-entrada"].he-preparado :is(.hero__sub, .hero__acciones, .hero__pantalla) {
+    transform: none;
+  }
+  [data-anim~="hero-entrada"].he-preparado h1 { opacity: 0; transition: opacity var(--t-corta) var(--ease); }
+  [data-anim~="hero-entrada"].he-activo h1 { opacity: 1; }
+}
