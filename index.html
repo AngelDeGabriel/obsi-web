@@ -10,11 +10,13 @@
 <link rel="apple-touch-icon" href="assets/logo/obsi-apple-touch-180.png">
 <link rel="preload" href="assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="css/estilos.css">
 <!-- Animaciones: un <link> por animación, en el mismo orden que sus data-anim (ver CLAUDE.md). -->
 <link rel="stylesheet" href="css/animaciones/navegacion.css">
 <link rel="stylesheet" href="css/animaciones/hero-entrada.css">
+<link rel="stylesheet" href="css/animaciones/papel-app.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -65,7 +67,7 @@
     </div>
 
     <figure class="hero__pantalla">
-      <div class="escena-hero">
+      <div class="escena-hero" data-anim="papel-app">
         <div class="dispositivo">
           <div class="gaya tablero" role="img" aria-label="Tablero de Dirección de Gaya Calidad con datos de ejemplo: 410 revisiones y lotes por etapa">
             <div class="gaya__barra-sup">

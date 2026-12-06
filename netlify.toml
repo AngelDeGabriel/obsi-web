@@ -1,0 +1,7 @@
+# Netlify publica solo los archivos del sitio (lista blanca).
+# Quedan en el repo pero NO se publican: demos/, docs/, CLAUDE.md, netlify.toml.
+# Si agregas una carpeta nueva que el sitio necesite, súmala al comando cp.
+
+[build]
+  command = "rm -rf dist && mkdir dist && cp -R index.html css js assets dist/"
+  publish = "dist"
