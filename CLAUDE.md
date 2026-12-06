@@ -36,4 +36,19 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
 ## Git
 - Un commit por animación. Probarla sola antes de integrarla.
 - Cada animación en su rama `anim/<nombre>`, una a la vez. Al terminar: explicar cómo probarla y detenerse.
-  Si se aprueba: unir a `main` y borrar la rama. Si se descarta: borrar la rama sin tocar `main`.
+- Netlify publica solo la lista blanca de `netlify.toml` (index.html, css, js, assets).
+
+## Flujo de cada animación
+1. Rama `anim/<nombre>` desde `main`; demo aislada si se pide; commit.
+2. Push de la rama → link de vista previa de Netlify (branch deploy): `https://anim-<nombre>--<sitio>.netlify.app`.
+3. Esperar el OK del dueño en ese link (celular incluido). Sin OK no se une nada.
+4. `git merge --no-ff anim/<nombre>` en `main`.
+5. Etiqueta anotada `vX.Y-<nombre>` y `git push origin main --follow-tags`.
+6. Borrar la rama local y remota (`git branch -d` y `git push origin --delete`).
+   Si se descarta: borrar la rama sin tocar `main`.
+
+## Si algo se rompe
+- Netlify (inmediato): Deploys → elegir el deploy anterior que funcionaba → **Publish deploy**.
+- Git: `git revert -m 1 <commit-del-merge>` en `main` y push. Crea un commit nuevo que deshace la animación.
+- Para volver a una versión etiquetada, revertir hasta ella; las etiquetas `vX.Y-<nombre>` marcan cada estado bueno.
+- **Nunca** `git reset --hard` ni `git push --force` en `main`.
