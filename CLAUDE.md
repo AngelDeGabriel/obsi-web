@@ -40,10 +40,11 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
 
 ## Flujo de cada animación
 1. Rama `anim/<nombre>` desde `main`; demo aislada si se pide; commit.
-2. Push de la rama y revisión local: `python3 -m http.server 8765 --bind 0.0.0.0` en la rama, y pasar
-   `http://<IP-de-la-Mac>:8765/` (IP con `ipconfig getifaddr en0`) para abrirla también en el celular,
-   en la misma red wifi.
-3. Esperar el OK del dueño en esa revisión (celular incluido). Sin OK no se une nada.
+2. Push de la rama y revisión en navegador: `python3 -m http.server 8765 --bind 127.0.0.1` en la rama,
+   `http://127.0.0.1:8765/` con DevTools en modo celular (390 px) además de escritorio.
+   Prueba en celular real solo al final del proyecto (entonces: `--bind 0.0.0.0` y la IP de la Mac
+   con `ipconfig getifaddr en0`, misma red wifi).
+3. Esperar el OK del dueño en esa revisión. Sin OK no se une nada.
 4. `git merge --no-ff anim/<nombre>` en `main`.
 5. Etiqueta anotada `vX.Y-<nombre>` y `git push origin main --follow-tags`.
 6. Borrar la rama local y remota (`git branch -d` y `git push origin --delete`).
