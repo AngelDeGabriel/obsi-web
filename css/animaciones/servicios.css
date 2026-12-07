@@ -1,0 +1,41 @@
+/* Servicios · mini-escenas · ligera (transform + opacity)
+   En reposo cada escena está en su estado final; .sv-play la recorre desde el inicio. */
+
+/* Apps móviles: la notificación baja y el teléfono vibra un poco. */
+[data-anim~="servicios"].sv-play .me-aviso {
+  animation: sv-aviso var(--t-media) var(--ease) both;
+}
+[data-anim~="servicios"].sv-play .me-telefono {
+  animation: sv-vibra var(--t-corta) var(--ease) calc(var(--t-media) - 120ms) both;
+}
+@keyframes sv-aviso {
+  from { transform: translateY(-22px); opacity: 0; }
+}
+@keyframes sv-vibra {
+  25% { transform: translateX(-1.5px); }
+  50% { transform: translateX(1.5px); }
+  75% { transform: translateX(-1px); }
+}
+
+/* Sistemas web: cada fila crece hasta su largo (el de la escena en reposo). */
+[data-anim~="servicios"].sv-play .me-tabla i {
+  animation: sv-fila var(--t-media) var(--ease) both;
+}
+[data-anim~="servicios"].sv-play .me-tabla i:nth-child(2) { animation-delay: 80ms; }
+[data-anim~="servicios"].sv-play .me-tabla i:nth-child(3) { animation-delay: 160ms; }
+[data-anim~="servicios"].sv-play .me-tabla i:nth-child(4) { animation-delay: 240ms; }
+@keyframes sv-fila {
+  from { transform: scaleX(0); }
+}
+
+/* Automatización: el archivo sale de la primera caja y llega a la segunda en arco. */
+[data-anim~="servicios"].sv-play .me-archivo {
+  animation: sv-archivo var(--t-larga) var(--ease) both;
+}
+@keyframes sv-archivo {
+  from { transform: translate(-38px, 0); }
+  45%  { transform: translate(-19px, -14px); }
+}
+
+/* La tarjeta se puede tocar para repetir la escena. */
+[data-anim~="servicios"] .mini-escena { cursor: default; }
