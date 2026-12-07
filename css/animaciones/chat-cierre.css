@@ -1,0 +1,45 @@
+/* Cierre · chat que se escribe solo · ligera (opacity + transform)
+   Las palabras no se cortan (nowrap); las letras ocupan su lugar desde el
+   inicio y solo cambian de opacidad, así la burbuja no cambia de tamaño.
+   Todo depende de .cc-preparado (lo pone el JS): sin JS, con menos movimiento
+   o si el módulo falla, el texto queda completo. */
+
+[data-anim~="chat-cierre"] .cc-palabra { white-space: nowrap; }
+
+[data-anim~="chat-cierre"] .chat__burbuja {
+  position: relative;
+  contain: layout paint;
+}
+
+/* Letras: ocultas hasta su turno, aparecen de golpe como al teclear */
+[data-anim~="chat-cierre"].cc-preparado .cc-letra { opacity: 0; }
+[data-anim~="chat-cierre"].cc-preparado .cc-letra.cc-ve { opacity: 1; }
+
+/* Tres puntitos "escribiendo", a la altura de la primera línea */
+[data-anim~="chat-cierre"] .cc-puntos {
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  height: 1.6em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity var(--t-corta) var(--ease);
+}
+[data-anim~="chat-cierre"] .cc-puntos i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #fff 85%, var(--cobalto));
+}
+[data-anim~="chat-cierre"].cc-escribiendo .cc-puntos { opacity: 1; }
+[data-anim~="chat-cierre"].cc-escribiendo .cc-puntos i {
+  animation: cc-rebote calc(var(--t-larga) / 2) var(--ease) 2 both;
+  animation-delay: calc(var(--i) * 80ms);
+}
+
+@keyframes cc-rebote {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-5px); }
+}
