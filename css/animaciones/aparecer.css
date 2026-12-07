@@ -15,4 +15,4 @@
 }
 
 /* Tarjetas animadas aisladas del resto de la página. */
-[data-anim~="aparecer"]:is(.servicio, .persona) { contain: layout paint; }
+[data-anim~="aparecer"].servicio { contain: layout paint; }

@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/animaciones/aparecer.css">
 <link rel="stylesheet" href="css/animaciones/servicios.css">
 <link rel="stylesheet" href="css/animaciones/proceso.css">
+<link rel="stylesheet" href="css/animaciones/tilt.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -301,24 +302,30 @@
     <h2 id="equipo-titulo" data-anim="aparecer">Las personas detrás de OBSI</h2>
     <p class="entrada equipo__intro" data-anim="aparecer">Somos un equipo pequeño en Veracruz. Platicas directo con quienes construyen tu sistema.</p>
     <div class="reticula equipo">
-      <article class="persona" data-anim="aparecer">
-        <div class="persona__foto" aria-hidden="true">JP</div>
-        <h3>Josué Pérez Tapia</h3>
-        <p class="persona__rol">CEO y backend</p>
-        <p class="pendiente">Pendiente: foto y una línea personal.</p>
-      </article>
-      <article class="persona" data-anim="aparecer">
-        <div class="persona__foto" aria-hidden="true">AC</div>
-        <h3>Andrey Emilio Cabriales Ramírez</h3>
-        <p class="persona__rol">Producto y web</p>
-        <p class="pendiente">Pendiente: foto y una línea personal.</p>
-      </article>
-      <article class="persona" data-anim="aparecer">
-        <div class="persona__foto" aria-hidden="true">ÁA</div>
-        <h3>Ángel de Gabriel Aparicio Maldonado</h3>
-        <p class="persona__rol">Desarrollo móvil</p>
-        <p class="pendiente">Pendiente: foto y una línea personal.</p>
-      </article>
+      <div class="persona-marco" data-anim="aparecer">
+        <article class="persona" data-anim="tilt">
+          <div class="persona__foto" aria-hidden="true">JP</div>
+          <h3>Josué Pérez Tapia</h3>
+          <p class="persona__rol">CEO y backend</p>
+          <p class="pendiente">Pendiente: foto y una línea personal.</p>
+        </article>
+      </div>
+      <div class="persona-marco" data-anim="aparecer">
+        <article class="persona" data-anim="tilt">
+          <div class="persona__foto" aria-hidden="true">AC</div>
+          <h3>Andrey Emilio Cabriales Ramírez</h3>
+          <p class="persona__rol">Producto y web</p>
+          <p class="pendiente">Pendiente: foto y una línea personal.</p>
+        </article>
+      </div>
+      <div class="persona-marco" data-anim="aparecer">
+        <article class="persona" data-anim="tilt">
+          <div class="persona__foto" aria-hidden="true">ÁA</div>
+          <h3>Ángel de Gabriel Aparicio Maldonado</h3>
+          <p class="persona__rol">Desarrollo móvil</p>
+          <p class="pendiente">Pendiente: foto y una línea personal.</p>
+        </article>
+      </div>
     </div>
   </div>
 </section>
