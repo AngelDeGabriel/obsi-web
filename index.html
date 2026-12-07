@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/animaciones/acordeon.css">
 <link rel="stylesheet" href="css/animaciones/gaya-sticky.css">
 <link rel="stylesheet" href="css/animaciones/chat-cierre.css">
+<link rel="stylesheet" href="css/animaciones/franja-iconos.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -115,17 +116,22 @@
 
 <!-- 3. PRUEBA RÁPIDA -->
 <section class="franja" aria-label="Por qué confiar en OBSI">
-  <ul class="contenedor franja__lista">
-    <li data-anim="aparecer">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+  <ul class="contenedor franja__lista" data-anim="franja-iconos">
+    <li style="--fi-t:0ms">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="franja__trazo" pathLength="1" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle class="franja__trazo" pathLength="1" cx="12" cy="9.5" r="2.6" style="--fi-t:260ms"/></svg>
       <span><b>Hecho en Veracruz</b>, cerca de tu negocio</span>
     </li>
-    <li data-anim="aparecer">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+    <li style="--fi-t:180ms">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="franja__trazo" pathLength="1" x="4" y="4" width="16" height="16" rx="2.5"/><path class="franja__trazo" pathLength="1" d="M8.5 12.3l2.4 2.4 4.8-5" style="--fi-t:480ms"/></svg>
       <span><b>En uso con Gaya Vainilla y Especias</b>, en Gutiérrez Zamora</span>
     </li>
-    <li data-anim="aparecer">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg>
+    <li style="--fi-t:360ms">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle class="franja__punto" cx="12" cy="18.5" r="1.4" style="--fi-t:420ms"/>
+        <path class="franja__arco" d="M8.9 15.2a4.4 4.4 0 0 1 6.2 0" style="--fi-t:560ms"/>
+        <path class="franja__arco" d="M6.1 12.3a8.4 8.4 0 0 1 11.8 0" style="--fi-t:680ms"/>
+        <path class="franja__arco" d="M3.3 9.3a12.4 12.4 0 0 1 17.4 0" style="--fi-t:800ms"/>
+      </svg>
       <span><b>Funciona sin internet</b>, aunque no haya señal</span>
     </li>
   </ul>
