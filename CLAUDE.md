@@ -3,7 +3,7 @@
 Página de OBSI (software a la medida, Veracruz). HTML + CSS + JS sin frameworks ni librerías.
 Contenido: solo lo de `docs/mapa-nueva-pagina-obsi.md`. No inventar cifras, testimonios ni resultados;
 lo que falte va en `<p class="pendiente">Pendiente: …</p>`. Pantallas de Gaya siempre dicen "datos de ejemplo".
-Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
+Probar siempre con servidor local (`python3 servidor.py`: manda Cache-Control: no-store), nunca con file://.
 
 ## Marca
 - Colores (`:root` en `css/estilos.css`): --noche #071228 · --fosa #0B1D3F · --zafiro #0D356F · --cobalto #195C95
@@ -40,9 +40,9 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
 
 ## Flujo de cada animación
 1. Rama `anim/<nombre>` desde `main`; demo aislada si se pide; commit.
-2. Push de la rama y revisión en navegador: `python3 -m http.server 8765 --bind 127.0.0.1` en la rama,
+2. Push de la rama y revisión en navegador: `python3 servidor.py` (127.0.0.1:8765, sin caché) en la rama,
    `http://127.0.0.1:8765/` con DevTools en modo celular (390 px) además de escritorio.
-   Prueba en celular real solo al final del proyecto (entonces: `--bind 0.0.0.0` y la IP de la Mac
+   Prueba en celular real solo al final del proyecto (entonces: `python3 servidor.py 8765 0.0.0.0` y la IP de la Mac
    con `ipconfig getifaddr en0`, misma red wifi).
 3. Esperar el OK del dueño en esa revisión. Sin OK no se une nada.
 4. `git merge --no-ff anim/<nombre>` en `main`.
