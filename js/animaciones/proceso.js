@@ -53,6 +53,7 @@ function prepararProceso(proceso) {
   };
 
   const actualizar = (y) => {
+    if (!m) return; // todavía sin la primera medición
     const alto = window.innerHeight;
     const arriba = m.lineaArriba - y; // posición de la línea en la ventana
     let p = m.vertical
@@ -65,12 +66,15 @@ function prepararProceso(proceso) {
     pasos.forEach((paso, i) => paso.classList.toggle('pr-encendido', p > 0 && p >= m.umbrales[i] - 0.001));
   };
 
-  medir();
-  actualizar(window.scrollY);
-  proceso.classList.add('pr-listo');
-
-  // Re-medir si cambia el tamaño de la página (fuentes, giro, ancho) o el modo.
-  new ResizeObserver(() => { medir(); actualizar(window.scrollY); }).observe(document.body);
+  // La primera medición llega con la primera notificación del ResizeObserver:
+  // ocurre justo después del layout y antes de pintar, así que leer posiciones
+  // ahí no fuerza un reflow durante la carga. Después re-mide si cambia el
+  // tamaño de la página (fuentes, giro, ancho).
+  new ResizeObserver(() => {
+    medir();
+    actualizar(window.scrollY);
+    proceso.classList.add('pr-listo');
+  }).observe(document.body);
   celular.addEventListener('change', () => { medir(); actualizar(window.scrollY); });
 
   // Solo escucha el scroll mientras está cerca de la vista: se activa media
