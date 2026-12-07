@@ -3,8 +3,8 @@
    sus tres pantallas se apilan en la misma celda. Cambiar de pantalla es
    opacity + transform en .caso__pantalla; su contenedor .caso__marco lleva
    "aparecer" para el celular (así nunca se mezclan dos transforms).
-   Orden fijo, sin z-index: la pantalla activa y las anteriores quedan opacas, y
-   solo las posteriores se ocultan. Avanzar funde la nueva encima; regresar
+   Orden fijo por número de pantalla (z-index en cada marco): la pantalla
+   activa y las anteriores quedan opacas, y solo las posteriores se ocultan. Avanzar funde la nueva encima; regresar
    funde la de arriba y deja ver la anterior. Nunca se ve el fondo entre dos
    pantallas, y una vuelta a medio camino invierte la transición sin saltos.
    Todo bajo .js: sin JS, o si el módulo falla (main.js quita data-anim), las
@@ -40,8 +40,22 @@
     width: min(100%, calc((100svh - 140px) * 4 / 3));
     margin-inline: auto;
   }
-  /* Las tres pantallas en la misma celda (cada una va en su .caso__marco) */
-  .js [data-anim~="gaya-sticky"] .caso__marco { grid-area: 1 / 1; }
+  /* Las tres pantallas en la misma celda (cada una va en su .caso__marco).
+     Cada marco es su propia capa (isolation) y lleva un z-index según su
+     número de pantalla, no según el orden del HTML: así la activa siempre
+     queda encima de las anteriores aunque otra animación ponga position,
+     contain u opacity dentro de una pantalla (v1.4 subía Revisión de capa y
+     tapaba al tablero y al lote). Las posteriores a la activa están ocultas,
+     y al regresar la de arriba se funde y deja ver la anterior, como antes.
+     Sin :has (navegadores viejos) queda el orden del HTML, que es el mismo. */
+  .js [data-anim~="gaya-sticky"] .caso__marco {
+    grid-area: 1 / 1;
+    position: relative;
+    isolation: isolate;
+  }
+  .js [data-anim~="gaya-sticky"] .caso__marco:has(> .caso__pantalla[data-pantalla="0"]) { z-index: 1; }
+  .js [data-anim~="gaya-sticky"] .caso__marco:has(> .caso__pantalla[data-pantalla="1"]) { z-index: 2; }
+  .js [data-anim~="gaya-sticky"] .caso__marco:has(> .caso__pantalla[data-pantalla="2"]) { z-index: 3; }
   /* Los marcos llevan "aparecer" solo para el celular: con la tableta fija
      quedan quietos y visibles (aparecer.js solo les pone clases). */
   .js [data-anim~="gaya-sticky"] .caso__marco[data-anim~="aparecer"] {
