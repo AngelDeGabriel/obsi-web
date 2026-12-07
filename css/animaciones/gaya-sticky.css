@@ -1,7 +1,8 @@
 /* Caso Gaya · scroll narrativo (sticky) · media
    Solo escritorio (≥ 820 px). La tableta queda fija y centrada en la ventana;
    sus tres pantallas se apilan en la misma celda. Cambiar de pantalla es
-   opacity + transform.
+   opacity + transform en .caso__pantalla; su contenedor .caso__marco lleva
+   "aparecer" para el celular (así nunca se mezclan dos transforms).
    Orden fijo, sin z-index: la pantalla activa y las anteriores quedan opacas, y
    solo las posteriores se ocultan. Avanzar funde la nueva encima; regresar
    funde la de arriba y deja ver la anterior. Nunca se ve el fondo entre dos
@@ -39,7 +40,15 @@
     width: min(100%, calc((100svh - 140px) * 4 / 3));
     margin-inline: auto;
   }
-  .js [data-anim~="gaya-sticky"] .caso__pantalla { grid-area: 1 / 1; }
+  /* Las tres pantallas en la misma celda (cada una va en su .caso__marco) */
+  .js [data-anim~="gaya-sticky"] .caso__marco { grid-area: 1 / 1; }
+  /* Los marcos llevan "aparecer" solo para el celular: con la tableta fija
+     quedan quietos y visibles (aparecer.js solo les pone clases). */
+  .js [data-anim~="gaya-sticky"] .caso__marco[data-anim~="aparecer"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 
   /* Pantallas posteriores a la activa: ocultas y un poco más chicas */
   .js [data-anim~="gaya-sticky"]:not([data-gs-pantalla="1"]):not([data-gs-pantalla="2"]) .caso__pantalla[data-pantalla="1"],
