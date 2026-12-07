@@ -55,6 +55,15 @@
   font-size: clamp(16px, 4.2cqi, 25px);
   line-height: 1.15;
 }
+/* ✓ y ✗ dibujados (ver MARCAS en papel-app.js): ancho del carácter, sobre la línea base */
+[data-anim~="papel-app"] .papel__marca {
+  display: inline-block;
+  height: .81em;
+  fill: currentColor;
+  overflow: visible;
+}
+[data-anim~="papel-app"] .papel__marca--si { width: .81em; }
+[data-anim~="papel-app"] .papel__marca--no { width: .62em; stroke-width: 2.4; }
 
 /* ---------- Línea de luz ---------- */
 /* Recorre lo mismo que el borde del recorte: del borde de arriba al de abajo de la hoja. */
@@ -121,9 +130,10 @@
 [data-anim~="papel-app"].pa-tablero .barras__pista i {
   transition: transform calc(var(--t-media) * var(--pa-lento)) var(--ease);
 }
-[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(2) i { transition-delay: calc(80ms * var(--pa-lento)); }
-[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(3) i { transition-delay: calc(160ms * var(--pa-lento)); }
-[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(4) i { transition-delay: calc(240ms * var(--pa-lento)); }
+/* El primer <p> de .barras es el título: las filas son del 2.º al 5.º */
+[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(3) i { transition-delay: calc(80ms * var(--pa-lento)); }
+[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(4) i { transition-delay: calc(160ms * var(--pa-lento)); }
+[data-anim~="papel-app"].pa-tablero .barras p:nth-of-type(5) i { transition-delay: calc(240ms * var(--pa-lento)); }
 
 /* ---------- Fin y reinicio: sin transiciones; la hoja ya no se pinta ---------- */
 [data-anim~="papel-app"]:is(.pa-fin, .pa-reinicio) :is(.papel, .escaneo, .dona__seg, .barras__pista i),

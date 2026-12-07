@@ -35,6 +35,15 @@ const HOJA = {
   ],
 };
 
+// ✓ y ✗ van como trazos SVG: ninguna fuente de la página trae esos símbolos y
+// buscarlos en el sistema costaba una tarea larga al cargar (35 ms; 140 ms con
+// CPU lenta). Mismo ancho que el carácter y color de la tinta (currentColor).
+const MARCAS = {
+  '✓': '<svg class="papel__marca papel__marca--si" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.6 8.6 3.9 6.9 6.4 10.3 14-1.2 15.9.4 6.7 14.6Z"/></svg>',
+  '✗': '<svg class="papel__marca papel__marca--no" viewBox="0 0 12 16" aria-hidden="true"><path d="M2.2 2.6 10.4 14.6M10 2.4 2.4 14.8" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>',
+};
+const conMarcas = (texto) => texto.replace(/[✓✗]/g, (c) => MARCAS[c]);
+
 const estados = new WeakMap();
 
 const lentitud = (escena) =>
@@ -51,7 +60,7 @@ function despues(escena, ms, fn) {
 
 function crearHoja(escena) {
   if (escena.querySelector('.papel-capa')) return;
-  const filas = HOJA.filas.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('');
+  const filas = HOJA.filas.map(([a, b]) => `<li><span>${a}</span><span>${conMarcas(b)}</span></li>`).join('');
   escena.insertAdjacentHTML('beforeend', `
     <div class="papel-capa" aria-hidden="true">
       <div class="papel">
