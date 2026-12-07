@@ -5,6 +5,9 @@
 import { alHacerScroll, enCadaCuadro, esCelular, esTactil, reducedMotion } from './util.js';
 
 const PALETA = ['#EAF3FA', '#80CDF0', '#3380BA', '#195C95']; // hielo, destello, cristal, cobalto
+const N_ESCRITORIO = 16000; // la misma densidad que la demo aprobada
+const N_FLOJO = 7000;       // ≤4 núcleos o ≤4 GB (igual que la demo)
+const N_CELULAR = 6000;     // celular, táctil o ahorro de datos (se ve llena y cabe a 60 fps con CPU 4×)
 const NIV = 5;               // niveles de opacidad por color (dibujo por lotes)
 const MANOS_ASP = 4.68;      // ancho / alto de la franja de las manos
 const HOJA_CAE = .8;         // s: la hoja se deshace (--t-larga)
@@ -56,10 +59,233 @@ function icono(b64, n) {
   return { x, y };
 }
 
-function cuantas() {
-  if (esCelular() || esTactil || navigator.connection?.saveData) return 2400;
+// Tabla de senos (4096 pasos) para las oscilaciones de cada partícula: misma
+// curva que Math.sin (error < 0.002, menos de 0.03 px en estas amplitudes) sin
+// su costo dentro del ciclo de 16 000 partículas.
+const TAB = 4096, MASK = TAB - 1, KTAB = TAB / (Math.PI * 2), SENO = new Float32Array(TAB);
+for (let i = 0; i < TAB; i++) SENO[i] = Math.sin(i / KTAB);
+const sen = (x) => SENO[((x * KTAB) | 0) & MASK];
+const cos = (x) => SENO[(((x * KTAB) | 0) + 1024) & MASK];
+
+// Cuántas partículas usa este equipo. particulas.js la usa para pedir los
+// puntos extra de las manos (particulas-datos-mas.js) solo cuando hacen falta.
+export function cuantas() {
+  if (esCelular() || esTactil || navigator.connection?.saveData) return N_CELULAR;
   const flojo = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-  return flojo ? 4500 : 7000;
+  return flojo ? N_FLOJO : N_ESCRITORIO;
+}
+
+// ---------- Pintores: WebGL (un solo dibujo por cuadro) o 2D de respaldo ----------
+// Los dos pintan lo mismo: cuadritos de 1 a 1.6 px con el borde suavizado
+// según cuánto cubren de cada pixel (como rect() en 2D), por color y nivel de
+// opacidad, en el mismo orden. WebGL le quita al hilo principal el costo de
+// armar y rellenar miles de rect() en cada cuadro; si no hay WebGL (o se
+// pierde el contexto y no vuelve), se usa el 2D de siempre: un trazo por
+// color y nivel.
+//   tam(W, H, DPR) · limpiar() · brillo(x, y, r, alfa)
+//   puntos(X, Y, K, cuenta, n, alfas, dy): X, Y, K ya ordenados por clave
+//   (color × NIV + nivel); cuenta[k]..cuenta[k + 1] son los de la clave k;
+//   alfas[nivel] es la opacidad de cada nivel; dy mueve todo en vertical.
+const RGB = PALETA.map((h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255));
+const tamNivel = (l) => 1 + l * .15;
+
+// El halo de luz detrás del cristal: un degradado radial (alfa = 1).
+function degradado(c, x, y, r, alfa) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(128,205,240,${.32 * alfa})`);
+  g.addColorStop(.45, `rgba(51,128,186,${.14 * alfa})`);
+  g.addColorStop(1, 'rgba(51,128,186,0)');
+  return g;
+}
+
+function pintor2D(cv) {
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  return {
+    tipo: '2d',
+    tam(w, h, dpr) {
+      W = w; H = h;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    },
+    limpiar() { ctx.clearRect(0, 0, W, H); },
+    brillo(x, y, r, alfa) {
+      ctx.fillStyle = degradado(ctx, x, y, r, alfa);
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    },
+    puntos(X, Y, K, cuenta, n, alfas, dy) {
+      const yMin = -4 - dy, yMax = H + 4 - dy;
+      for (let key = 0; key < PALETA.length * NIV; key++) {
+        const a0 = cuenta[key], a1 = cuenta[key + 1], l = key % NIV;
+        if (a0 === a1 || alfas[l] < .01) continue;
+        const sz = tamNivel(l);
+        ctx.globalAlpha = alfas[l];
+        ctx.fillStyle = PALETA[(key / NIV) | 0];
+        ctx.beginPath();
+        for (let j = a0; j < a1; j++) { const y = Y[j]; if (y > yMin && y < yMax) ctx.rect(X[j], y + dy, sz, sz); }
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+// Cada partícula es un punto de WebGL un poco más grande que su cuadrito; el
+// fragmento calcula qué parte del pixel cubre el cuadrito (en pixeles reales)
+// y pinta con esa opacidad: el mismo suavizado de borde que rect() en 2D.
+const VS_PUNTOS = `
+attribute float aX; attribute float aY; attribute float aK;
+uniform vec2 uDev; uniform float uDpr; uniform float uDy;
+uniform vec3 uCol[${PALETA.length}]; uniform float uAlfa[${NIV}];
+varying vec4 vCaja; varying vec4 vCol;
+void main() {
+  float c = floor((aK + .5) / ${NIV}.);
+  float l = aK - c * ${NIV}.;
+  float sz = 1. + l * .15;
+  vec2 p0 = vec2(aX, aY + uDy) * uDpr, p1 = p0 + sz * uDpr;
+  vCaja = vec4(p0.x, uDev.y - p1.y, p1.x, uDev.y - p0.y);
+  vec2 cen = (p0 + p1) * .5;
+  gl_Position = vec4(cen.x / uDev.x * 2. - 1., 1. - cen.y / uDev.y * 2., 0., 1.);
+  gl_PointSize = ceil(sz * uDpr) + 2.;
+  vCol = vec4(uCol[int(c + .5)], uAlfa[int(l + .5)]);
+}`;
+const FS_PUNTOS = `
+precision highp float;
+varying vec4 vCaja; varying vec4 vCol;
+void main() {
+  vec2 f = floor(gl_FragCoord.xy);
+  vec2 cubre = clamp(min(f + 1., vCaja.zw) - max(f, vCaja.xy), 0., 1.);
+  float a = vCol.a * cubre.x * cubre.y;
+  if (a <= 0.) discard;
+  gl_FragColor = vec4(vCol.rgb * a, a);
+}`;
+const VS_BRILLO = `
+attribute vec2 aP;
+uniform vec4 uCaja; uniform vec2 uDev;
+varying vec2 vUV;
+void main() {
+  vec2 p = uCaja.xy + aP * uCaja.zw;
+  vUV = aP;
+  gl_Position = vec4(p.x / uDev.x * 2. - 1., 1. - p.y / uDev.y * 2., 0., 1.);
+}`;
+const FS_BRILLO = `
+precision mediump float;
+uniform sampler2D uT; uniform float uA;
+varying vec2 vUV;
+void main() { gl_FragColor = texture2D(uT, vUV) * uA; }`;
+
+function pintorGL(cv) {
+  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+  if (!gl) return null;
+  // estado: 0 compilando, 1 listo, -1 falló. Los shaders se compilan en la GPU
+  // mientras sigue el armado; el resultado se mira justo antes del primer
+  // dibujo (preguntarlo antes bloquearía el hilo principal).
+  let pp, pb, u = {}, bX, bY, bK, bQ, tex, texClave = '', cap = 0, W = 1, H = 1, DPR = 1, perdido = false, estado = 0;
+  const compilar = (vs, fs, attrs) => {
+    const p = gl.createProgram();
+    for (const [tipo, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(tipo);
+      gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(p, sh);
+    }
+    attrs.forEach((a, k) => gl.bindAttribLocation(p, k, a));
+    gl.linkProgram(p);
+    return p;
+  };
+  function empezar() {
+    pp = compilar(VS_PUNTOS, FS_PUNTOS, ['aX', 'aY', 'aK']);
+    pb = compilar(VS_BRILLO, FS_BRILLO, ['aP']);
+    estado = 0;
+  }
+  function terminar() {
+    if (estado) return estado > 0;
+    if (!gl.getProgramParameter(pp, gl.LINK_STATUS) || !gl.getProgramParameter(pb, gl.LINK_STATUS)) { estado = -1; return false; }
+    for (const n of ['uDev', 'uDpr', 'uDy', 'uCol', 'uAlfa']) u[n] = gl.getUniformLocation(pp, n);
+    for (const n of ['uCaja', 'uT', 'uA']) u['b' + n] = gl.getUniformLocation(pb, n);
+    u.bDev = gl.getUniformLocation(pb, 'uDev');
+    gl.useProgram(pp);
+    gl.uniform3fv(u.uCol, new Float32Array(RGB.flat()));
+    [bX, bY, bK, bQ] = [0, 0, 0, 0].map(() => gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, bQ);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    tex = gl.createTexture(); texClave = ''; cap = 0;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // colores ya multiplicados por su alfa (como el 2D)
+    gl.clearColor(0, 0, 0, 0);
+    estado = 1;
+    vista();
+    return true;
+  }
+  const listo = () => !perdido && (estado > 0 || (estado === 0 && terminar()));
+  function vista() {
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.useProgram(pp); gl.uniform2f(u.uDev, cv.width, cv.height); gl.uniform1f(u.uDpr, DPR);
+    gl.useProgram(pb); gl.uniform2f(u.bDev, cv.width, cv.height);
+  }
+  // El halo se pinta una vez con el 2D del navegador (el mismo degradado) y se
+  // usa como textura; solo cambia su opacidad.
+  function texturaBrillo(r) {
+    const clave = `${r}|${DPR}`;
+    if (clave === texClave) return;
+    texClave = clave;
+    const lado = Math.max(2, Math.ceil(r * 2 * DPR)), c = document.createElement('canvas');
+    c.width = c.height = lado;
+    const x = c.getContext('2d');
+    x.fillStyle = degradado(x, lado / 2, lado / 2, lado / 2, 1);
+    x.fillRect(0, 0, lado, lado);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  empezar();
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perdido = true; });
+  cv.addEventListener('webglcontextrestored', () => { perdido = false; empezar(); });
+  const alfas = new Float32Array(NIV);
+  return {
+    tipo: 'webgl',
+    // ¿Compiló? (si no, el motor cambia al pintor 2D)
+    comprobar: () => estado === 0 ? terminar() : estado > 0,
+    tam(w, h, dpr) {
+      W = w; H = h; DPR = dpr;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      if (estado > 0 && !perdido) vista();
+    },
+    limpiar() { if (listo()) gl.clear(gl.COLOR_BUFFER_BIT); },
+    brillo(x, y, r, alfa) {
+      if (!listo()) return;
+      texturaBrillo(r);
+      gl.useProgram(pb);
+      gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bQ);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(u.buT, 0); gl.uniform1f(u.buA, alfa);
+      gl.uniform4f(u.buCaja, (x - r) * DPR, (y - r) * DPR, r * 2 * DPR, r * 2 * DPR);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+    puntos(X, Y, K, cuenta, n, alfasNivel, dy) {
+      if (!n || !listo()) return;
+      gl.useProgram(pp);
+      if (cap < n) { // el tamaño de los búferes solo crece
+        cap = X.length;
+        for (const b of [bX, bY, bK]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, cap * 4, gl.DYNAMIC_DRAW); }
+      }
+      [X, Y, K].forEach((A, k) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, [bX, bY, bK][k]);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, A.subarray(0, n));
+        gl.enableVertexAttribArray(k);
+        gl.vertexAttribPointer(k, 1, gl.FLOAT, false, 0, 0);
+      });
+      for (let l = 0; l < NIV; l++) alfas[l] = alfasNivel[l] < .01 ? 0 : alfasNivel[l];
+      gl.uniform1fv(u.uAlfa, alfas);
+      gl.uniform1f(u.uDy, dy);
+      gl.drawArrays(gl.POINTS, 0, n);
+    },
+  };
 }
 
 // parte: la partícula con u en [desde, hasta) va a esa forma, dentro de esa caja.
@@ -67,7 +293,7 @@ const parte = (forma, cx, cy, ancho, alto, desde, hasta, extra) =>
   Object.assign({ forma, x0: cx - ancho / 2, y0: cy - alto / 2, ancho, alto, desde, hasta }, extra);
 
 
-export function armar(seccion, datos) {
+export function armar(seccion, datos, mas = null) {
   const quieto = reducedMotion;
   const lento = parseFloat(getComputedStyle(seccion).getPropertyValue('--lentitud')) || 1;
   const escenaHero = document.querySelector('[data-anim~="papel-app"]');
@@ -75,75 +301,126 @@ export function armar(seccion, datos) {
 
   // ---------- Datos de las formas ----------
   const raw = bytes(datos.LOGO), TOTAL = raw.length / 7, dv = new DataView(raw.buffer);
-  const rawM = bytes(datos.MANOS), TOTAL_M = rawM.length / 5, dvM = new DataView(rawM.buffer);
-  const rawC = bytes(datos.CEL);
+  // Con los puntos extra (escritorio), cada partícula de las manos tiene su propio punto.
+  const unir = (a, b) => { if (!b) return a; const u = new Uint8Array(a.length + b.length); u.set(a); u.set(b, a.length); return u; };
+  const rawM = unir(bytes(datos.MANOS), mas && bytes(mas.MANOS)), TOTAL_M = rawM.length / 5, dvM = new DataView(rawM.buffer);
+  const rawC = unir(bytes(datos.CEL), mas && bytes(mas.CEL));
   const tono = (r, g, b) => (r > 200 && g > 200 ? 0 : g > 170 ? 1 : r < 60 ? 3 : 2);
 
   // ---------- Lienzo ----------
-  const cv = document.createElement('canvas');
-  cv.className = 'pt-lienzo';
-  cv.setAttribute('aria-hidden', 'true');
-  // Estilo en línea: el lienzo solo existe si este módulo arrancó.
-  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
-  document.body.prepend(cv);
-  const ctx = cv.getContext('2d');
+  const nuevoLienzo = () => {
+    const c = document.createElement('canvas');
+    c.className = 'pt-lienzo';
+    c.setAttribute('aria-hidden', 'true');
+    // Estilo en línea: el lienzo solo existe si este módulo arrancó.
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+    return c;
+  };
+  // WebGL si se puede; si no, 2D (en un lienzo nuevo: uno que ya pidió WebGL no da 2D).
+  // Se crea en el arranque, en su propia tarea (pedir el contexto WebGL tarda).
+  let cv = null, pintor = null;
+  function crearLienzo() {
+    cv = nuevoLienzo();
+    pintor = pintorGL(cv);
+    if (!pintor) { cv = nuevoLienzo(); pintor = pintor2D(cv); }
+    document.body.prepend(cv);
+  }
+  // Si los shaders no compilaron, el mismo lienzo pasa a 2D (uno nuevo en su lugar).
+  function revisarPintor() {
+    if (!pintor.comprobar || pintor.comprobar()) return;
+    const nuevo = nuevoLienzo();
+    nuevo.style.zIndex = cv.style.zIndex;
+    cv.replaceWith(nuevo);
+    cv = nuevo;
+    pintor = pintor2D(cv);
+    pintor.tam(W, H, DPR);
+  }
 
   let N, P, W, H, DPR, movil, FORMAS = {}, anclas = [], finZona = Infinity;
+  let senPh = null; // seno de la fase de cada partícula (fijo)
+  // Arreglos de las partículas en variables propias (se renuevan en crear):
+  // evita buscar P.<campo> dentro de los ciclos de cada cuadro.
+  let pHal, pSp, pPh, pHr, pHa, pClaro, halF;
 
-  function crear() {
-    N = cuantas();
-    const F = () => new Float32Array(N);
-    P = {
-      z: F(), claro: new Uint8Array(N), col: new Uint8Array(N), hal: new Uint8Array(N), hr: F(), ha: F(), u: F(),
-      hx: F(), hy: F(), ph: F(), sp: F(), dl: F(), x: F(), y: F(), f: F(), ox: F(), oy: F(), k: new Uint8Array(N),
+  // Crea las partículas en tareas chicas (con 16 000, todo junto pasaba de
+  // 80 ms con CPU 4×). Arma todo aparte y lo cambia de golpe al final: el
+  // cuadro nunca ve partículas a medio crear. Al terminar llama a listo().
+  let creacion = 0;
+  function crear(listo) {
+    const yo = ++creacion, n = cuantas(), F = () => new Float32Array(n);
+    const p = {
+      z: F(), claro: new Uint8Array(n), col: new Uint8Array(n), hal: new Uint8Array(n), hr: F(), ha: F(), u: F(),
+      hx: F(), hy: F(), ph: F(), sp: F(), dl: F(), x: F(), y: F(), f: F(), ox: F(), oy: F(), k: new Uint8Array(n),
     };
-    const logo = { x: F(), y: F() };
-    const manos = { x: F(), y: F(), c: new Uint8Array(N), l: F() };
+    const logo = { x: F(), y: F() }, manos = { x: F(), y: F(), c: new Uint8Array(n), l: F() };
+    const cristal = { x: F(), y: F() }, manoCel = { x: F(), y: F(), c: new Uint8Array(n) };
+    const sPh = F(), hF = F(), formas = { logo, cristal, manos, manoCel };
     const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    for (let i = 0; i < N; i++) {
-      const o = (i % TOTAL) * 7, ex = i >= TOTAL ? .004 : 0;
-      logo.x[i] = dv.getUint16(o, true) / 1000 + (Math.random() - .5) * ex;
-      logo.y[i] = dv.getUint16(o + 2, true) / 1000 + (Math.random() - .5) * ex;
-      P.col[i] = tono(raw[o + 4], raw[o + 5], raw[o + 6]);
-      const om = (i % TOTAL_M) * 5, em = i >= TOTAL_M ? .0015 : 0, lum = rawM[om + 4] / 255;
-      manos.x[i] = dvM.getUint16(om, true) / 65535 + (Math.random() - .5) * em;
-      manos.y[i] = dvM.getUint16(om + 2, true) / 65535 + (Math.random() - .5) * em * 5;
-      manos.c[i] = lum > .8 ? 0 : lum > .6 ? 1 : 2; // luces blancas, medios tonos azul claro, sombras azul
-      manos.l[i] = lum;
-      P.z[i] = Math.random(); // profundidad: 0 lejos, 1 cerca
-      P.hx[i] = Math.random() < .65 ? .5 + g() * .34 : Math.random();
-      P.hy[i] = Math.random();
-      P.ph[i] = Math.random() * 6.283; P.sp[i] = .5 + Math.random(); P.dl[i] = Math.random();
-      P.claro[i] = Math.random() < .6 ? 0 : 1; P.u[i] = Math.random();
-      P.hal[i] = Math.random() < .25 ? 1 : 0; P.hr[i] = .03 + Math.pow(Math.random(), 2.2) * .5; P.ha[i] = Math.random() * 6.283;
-      P.x[i] = -1e4;
-    }
-    // Cristal: solo el isotipo (la parte de arriba del logo).
     const iso = [];
-    for (let j = 0; j < TOTAL; j++) if (dv.getUint16(j * 7 + 2, true) / 1000 < .66) iso.push(j);
-    const cristal = { x: F(), y: F() };
-    for (let i = 0; i < N; i++) {
-      const j = iso[(Math.random() * iso.length) | 0];
-      cristal.x[i] = dv.getUint16(j * 7, true) / 1000 + (Math.random() - .5) * .006;
-      cristal.y[i] = dv.getUint16(j * 7 + 2, true) / 1000 / .66 + (Math.random() - .5) * .006;
-    }
-    const T = rawC.length / 5, dC = new DataView(rawC.buffer), manoCel = { x: F(), y: F(), c: new Uint8Array(N) };
-    for (let i = 0; i < N; i++) {
-      const k = (i % T) * 5, e = i >= T ? .004 : 0, l = rawC[k + 4] / 255;
-      manoCel.x[i] = dC.getUint16(k, true) / 65535 + (Math.random() - .5) * e;
-      manoCel.y[i] = dC.getUint16(k + 2, true) / 65535 + (Math.random() - .5) * e;
-      manoCel.c[i] = l > .8 ? 0 : l > .58 ? 1 : 2;
-    }
-    FORMAS = { logo, cristal, manos, manoCel, anillo: anillo(N), hoja: hoja(N) };
-    for (const k in datos.ICONOS) FORMAS[k] = icono(datos.ICONOS[k], N);
-    figuras.length = 0;
+    for (let j = 0; j < TOTAL; j++) if (dv.getUint16(j * 7 + 2, true) / 1000 < .66) iso.push(j); // cristal: solo el isotipo
+    const T = rawC.length / 5, dC = new DataView(rawC.buffer);
+    const llenar = (a, b) => {
+      for (let i = a; i < b; i++) {
+        const o = (i % TOTAL) * 7, ex = i >= TOTAL ? .004 : 0;
+        logo.x[i] = dv.getUint16(o, true) / 1000 + (Math.random() - .5) * ex;
+        logo.y[i] = dv.getUint16(o + 2, true) / 1000 + (Math.random() - .5) * ex;
+        p.col[i] = tono(raw[o + 4], raw[o + 5], raw[o + 6]);
+        const om = (i % TOTAL_M) * 5, em = i >= TOTAL_M ? .0015 : 0, lum = rawM[om + 4] / 255;
+        manos.x[i] = dvM.getUint16(om, true) / 65535 + (Math.random() - .5) * em;
+        manos.y[i] = dvM.getUint16(om + 2, true) / 65535 + (Math.random() - .5) * em * 5;
+        manos.c[i] = lum > .8 ? 0 : lum > .6 ? 1 : 2; // luces blancas, medios tonos azul claro, sombras azul
+        manos.l[i] = lum;
+        p.z[i] = Math.random(); // profundidad: 0 lejos, 1 cerca
+        p.hx[i] = Math.random() < .65 ? .5 + g() * .34 : Math.random();
+        p.hy[i] = Math.random();
+        p.ph[i] = Math.random() * 6.283; p.sp[i] = .5 + Math.random(); p.dl[i] = Math.random();
+        p.claro[i] = Math.random() < .6 ? 0 : 1; p.u[i] = Math.random();
+        p.hal[i] = Math.random() < .25 ? 1 : 0; p.hr[i] = .03 + Math.pow(Math.random(), 2.2) * .5; p.ha[i] = Math.random() * 6.283;
+        p.x[i] = -1e4;
+        const j = iso[(Math.random() * iso.length) | 0];
+        cristal.x[i] = dv.getUint16(j * 7, true) / 1000 + (Math.random() - .5) * .006;
+        cristal.y[i] = dv.getUint16(j * 7 + 2, true) / 1000 / .66 + (Math.random() - .5) * .006;
+        const k = (i % T) * 5, e = i >= T ? .004 : 0, l = rawC[k + 4] / 255;
+        manoCel.x[i] = dC.getUint16(k, true) / 65535 + (Math.random() - .5) * e;
+        manoCel.y[i] = dC.getUint16(k + 2, true) / 65535 + (Math.random() - .5) * e;
+        manoCel.c[i] = l > .8 ? 0 : l > .58 ? 1 : 2;
+        sPh[i] = Math.sin(p.ph[i]);
+        hF[i] = p.hal[i] ? .55 - p.hr[i] * .5 : 1; // cuánto brilla en una forma (las del halo, menos)
+      }
+    };
+    const TROZO = 2000;
+    const pasos = [];
+    for (let a = 0; a < n; a += TROZO) pasos.push(() => llenar(a, Math.min(n, a + TROZO)));
+    pasos.push(() => { formas.anillo = anillo(n); }, () => { formas.hoja = hoja(n); });
+    for (const k in datos.ICONOS) pasos.push(() => { formas[k] = icono(datos.ICONOS[k], n); });
+    pasos.push(() => { // el cambio, de golpe
+      N = n; P = p; FORMAS = formas; senPh = sPh; halF = hF;
+      ({ hal: pHal, sp: pSp, ph: pPh, hr: pHr, ha: pHa, claro: pClaro } = P);
+      DA = nuevosDestinos(); DB = nuevosDestinos(); SI = new Float32Array(N);
+      figuras.length = 0;
+    });
+    // qué partícula va a qué parte, una composición por tarea
+    pasos.push(() => { for (const a of anclas) for (const comp of a.etapas) pasos.push(() => partes(comp)); if (listo) pasos.push(listo); });
+    const correr = (k) => {
+      if (yo !== creacion) return; // ya empezó otra creación (cambio de tamaño)
+      pasos[k]();
+      if (k + 1 < pasos.length) setTimeout(() => correr(k + 1), 0);
+    };
+    correr(0);
+  }
+
+
+  // Qué partícula va a qué parte, para todas las etapas, una composición por
+  // tarea (al medir de nuevo): así ningún cuadro de la escena carga con armarlo.
+  function prepararPartes() {
+    if (!P) return;
+    for (const a of anclas) for (const comp of a.etapas) setTimeout(() => partes(comp), 0);
   }
 
   function medir() {
-    DPR = Math.min(devicePixelRatio || 1, 1.5);
+    DPR = Math.min(devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight; movil = esCelular();
-    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    pintor.tam(W, H, DPR);
     limpio = true;
     const abs = (el) => { const r = el.getBoundingClientRect(); return { top: r.top + scrollY, left: r.left, w: r.width, h: r.height }; };
     anclas = [];
@@ -175,6 +452,7 @@ export function armar(seccion, datos) {
     const serv = document.getElementById('servicios');
     finZona = serv ? abs(serv).top + serv.offsetHeight : Infinity;
     figuras.length = 0;
+    prepararPartes();
   }
 
   // ---------- Estado ----------
@@ -182,58 +460,128 @@ export function armar(seccion, datos) {
   const incl = { x: 0, y: 0 }; // inclinación suave del cristal hacia el cursor
   let t = 0, prev = 0, corriendo = false, limpio = true, lienzoEncima = false, maxF = 0;
   let sep = 0, sepS = 0, pEsc = 0, ultimoScroll = 0, velScroll = 0, syPrev = scrollY, pasoActual = -1;
-  let hojaT0 = null, conHoja = false;
-  let orden = null;
-  const cuenta = new Int32Array(PALETA.length * NIV + 1), inicio = new Int32Array(PALETA.length * NIV + 1);
-  const dA = [0, 0, 0, 0], dB = [0, 0, 0, 0];
+  let hojaT0 = null, conHoja = false, cursorT = -9;
+  // Dibujo: claves 0..NK-1 (color × nivel); NK = fuera de la pantalla (no se dibuja).
+  const NK = PALETA.length * NIV;
+  let ordX = null, ordY = null, ordK = null;
+  const cuenta = new Int32Array(NK + 2), inicio = new Int32Array(NK + 2);
+  // Destinos de las dos figuras del cuadro y avance de cada partícula entre ellas.
+  let DA = null, DB = null, SI = null;
+  const nuevosDestinos = () => ({ x: new Float32Array(N), y: new Float32Array(N), c: new Int8Array(N), l: new Uint8Array(N) });
   const figuras = []; // menos movimiento: posiciones de cada etapa, ya calculadas
 
-  // destino de la partícula i en una composición; out = [x, y, color (-1 = su color del logo), luz]
-  function destino(comp, i, oy, w, out) {
-    const u = P.u[i];
-    for (const p of comp) if (u >= p.desde && u < p.hasta) {
-      const S = FORMAS[p.forma];
+  // ---------- Destino de cada partícula ----------
+  // Una composición es una lista de partes (forma + caja). Para no repetir en
+  // cada partícula lo que solo depende del cuadro, cada cuadro arma un "plan"
+  // por parte (caja ya movida, giros de las manos, inclinación) y cada
+  // partícula sabe de antemano a qué parte va (depende solo de su u).
+  function partes(comp) {
+    if (comp.idxU === P.u) return comp.idx;
+    const idx = new Int8Array(N), u = P.u, cuantos = new Int32Array(comp.length);
+    for (let i = 0; i < N; i++) {
+      let k = -1;
+      for (let j = 0; j < comp.length; j++) if (u[i] >= comp[j].desde && u[i] < comp[j].hasta) { k = j; break; }
+      idx[i] = k;
+      if (k >= 0) cuantos[k]++;
+    }
+    // y la lista de partículas de cada parte (para recorrerlas de corrido)
+    const listas = comp.map((_, k) => new Int32Array(cuantos[k])), pos = new Int32Array(comp.length);
+    for (let i = 0; i < N; i++) if (idx[i] >= 0) listas[idx[i]][pos[idx[i]]++] = i;
+    comp.idx = idx;
+    comp.listas = listas;
+    comp.idxU = u;
+    return idx;
+  }
+
+  function planear(comp, oy) {
+    // Todos los planes con los mismos campos y en el mismo orden: V8 los lee rápido.
+    const lado0 = () => ({ l: 0, fase: 0, pvx: 0, pvy: 0, cgy: 1, sgy: 0, cgx: 1, sgx: 0, cs: 1, sn: 0, zoom: 1, sepX: 0, resp: 0 });
+    const plan = comp.plan || (comp.plan = comp.map(() => ({
+      sx: null, sy: null, c: null, l: null, x0: 0, y0: 0, an: 0, al: 0, tipo: 0, halo: 0, logo: false, barrido: 0,
+      ia: 0, ix0: 0, ixk: 0, iy0: 0, iyk: 0, rc: 1, rs: 0, izq: lado0(), der: lado0(),
+    })));
+    const bpos = ((t * .22) % 1.7) - .35; // barrido de luz cada pocos segundos
+    for (let k = 0; k < comp.length; k++) {
+      const p = comp[k], q = plan[k], S = FORMAS[p.forma];
       let x0 = p.x0, y0 = p.y0;
       if (p.orb) { const o = p.orb, an = t * .5 + o.k * 2.094; x0 = o.cx + Math.cos(an) * o.rx - p.ancho / 2; y0 = o.cy + Math.sin(an) * o.ry - p.alto / 2; }
-      const sx = S.x[i], syy = S.y[i];
-      let x = x0 + sx * p.ancho, y = y0 + oy + syy * p.alto;
-      if (p.rot) { // la hoja va girada como en el HTML
-        const ccx = x0 + p.ancho / 2, ccy = y0 + oy + p.alto / 2, c = Math.cos(p.rot), s = Math.sin(p.rot), dx = x - ccx, dy = y - ccy;
-        x = ccx + dx * c - dy * s; y = ccy + dx * s + dy * c;
+      q.sx = S.x; q.sy = S.y; q.c = S.c || null; q.l = S.l || null;
+      q.x0 = x0; q.y0 = y0 + oy; q.an = p.ancho; q.al = p.alto;
+      q.tipo = p.forma === 'manos' ? 1 : p.forma === 'hoja' ? 2 : 0;
+      q.halo = p.alto * (p.halo || 1);
+      q.logo = p.forma === 'logo' || p.forma === 'cristal';
+      q.barrido = p.barrido ? bpos : NaN;
+      q.ia = p.inclina && Math.abs(incl.x) + Math.abs(incl.y) > 1e-4 ? 1 : 0;
+      q.ix0 = incl.x * 28; q.ixk = p.alto * incl.x * .18; q.iy0 = incl.y * 16; q.iyk = p.ancho * incl.y * .12;
+      if (p.rot) { q.rc = Math.cos(p.rot); q.rs = Math.sin(p.rot); }
+      if (q.tipo === 1) {
+        // Cada mano gira un poco desde su antebrazo, respira con su propio ritmo
+        // y los dedos flotan más que el brazo. Los giros dependen solo del lado.
+        const lado = (L, l) => {
+          const fase = l > 0 ? 2.1 : 0;
+          const th = -l * (sepS * .28 + Math.sin(t * .42 + fase) * .022 + pEsc * .06);
+          const gy = l * (Math.sin(t * .33 + fase) * .09 + pEsc * .1), gx = Math.sin(t * .27 + fase + 1) * .07 - pEsc * .05;
+          L.l = l; L.fase = fase;
+          L.pvx = x0 + (l < 0 ? 0 : p.ancho); L.pvy = y0 + oy + p.alto * .5; // pivote en el antebrazo
+          L.cgy = Math.cos(gy); L.sgy = Math.sin(gy); L.cgx = Math.cos(gx); L.sgx = Math.sin(gx);
+          L.cs = Math.cos(th); L.sn = Math.sin(th); L.zoom = 1 + pEsc * .06;
+          L.sepX = l * sepS * W * .45; L.resp = Math.sin(t * .6 + fase) * 4;
+          return L;
+        };
+        lado(q.izq, -1);
+        lado(q.der, 1);
       }
-      if (p.forma === 'manos') {
-        // cada mano gira un poco desde su antebrazo, respira con su propio ritmo
-        // y los dedos flotan más que el brazo
-        const lado = sx < .5 ? -1 : 1, fase = lado > 0 ? 2.1 : 0;
-        const pvx = x0 + (lado < 0 ? 0 : p.ancho), pvy = y0 + oy + p.alto * .5; // pivote en el antebrazo
-        const th = -lado * (sepS * .28 + Math.sin(t * .42 + fase) * .022 + pEsc * .06);
-        const lejos = Math.abs(sx - (lado < 0 ? 0 : 1)) * 2; // 0 en el brazo, 1 en las puntas
-        const zoom = 1 + pEsc * .06;
-        // giro 3D sutil: el brillo hace de profundidad
-        const prof = (S.l[i] - .55) * p.alto * 1.1;
-        const gy = lado * (Math.sin(t * .33 + fase) * .09 + pEsc * .1), gx = Math.sin(t * .27 + fase + 1) * .07 - pEsc * .05;
-        x = pvx + (x - pvx) * Math.cos(gy) + prof * Math.sin(gy);
-        y = pvy + (y - pvy) * Math.cos(gx) + prof * Math.sin(gx);
-        const dx = x - pvx, dy = y - pvy, cs = Math.cos(th), sn = Math.sin(th);
-        x = pvx + (dx * cs - dy * sn) * zoom + lado * sepS * W * .45;
-        y = pvy + (dx * sn + dy * cs) * zoom + Math.sin(t * .6 + fase) * 4 + Math.sin(t * 1.1 + sx * 9 + fase) * 2.5 * lejos;
-        // polvo que se desprende de las puntas de los dedos
-        if (P.hal[i] && Math.abs(sx - .5) < .14) { const d = (t * .08 * P.sp[i] + P.ph[i]) % 1; x += lado * d * 40; y -= d * 50; }
-      }
-      if (p.inclina) { x += incl.x * 28 + (syy - .5) * p.alto * incl.x * .18; y += incl.y * 16 - (sx - .5) * p.ancho * incl.y * .12; }
-      if (P.hal[i] && p.forma !== 'manos' && p.forma !== 'hoja') {
-        const r = P.hr[i] * p.alto * (p.halo || 1), an = P.ha[i] + Math.sin(w * .6) * .5;
-        x += Math.cos(an) * r + Math.sin(w) * 8; y += Math.sin(an) * r + Math.cos(w) * 8;
-      } else { x += Math.sin(w * 1.7) * 1.2; y += Math.cos(w * 1.3) * 1.2; }
-      // barrido de luz cada pocos segundos y destellos sueltos
-      out[3] = 0;
-      if (p.barrido) { const bpos = ((t * .22) % 1.7) - .35, dd = (sx + syy * .35) - bpos; if (dd > -.05 && dd < .02) out[3] = 1; }
-      if (S.c && Math.sin(t * 2.3 + P.ph[i] * 37) > .985) out[3] = 1;
-      out[0] = x; out[1] = y;
-      out[2] = p.forma === 'hoja' ? 2 + P.claro[i] : p.forma === 'logo' || p.forma === 'cristal' ? -1 : S.c ? S.c[i] : P.claro[i];
-      return true;
     }
-    return false;
+    return plan;
+  }
+
+  // Destinos de una composición, parte por parte: cada ciclo recorre solo las
+  // partículas de esa parte, con los datos del cuadro ya en variables locales.
+  // Escribe en D: x, y, color (-1 = su color del logo) y luz (barrido o destello).
+  // modo 0: todas; 1: las que aún no llegan a la otra figura (SI < 1);
+  // 2: las que ya salieron hacia esta figura (SI > 0).
+  function destinos(comp, plan, D, modo) {
+    const dx_ = D.x, dy_ = D.y, dc = D.c, dl = D.l;
+    for (let k = 0; k < comp.length; k++) {
+      const q = plan[k], lista = comp.listas[k], n = lista.length;
+      const SX = q.sx, SY = q.sy, QC = q.c, QL = q.l, tipo = q.tipo, logo = q.logo;
+      const x0 = q.x0, y0 = q.y0, an = q.an, al = q.al, halo = q.halo;
+      const ia = q.ia, ix0 = q.ix0, ixk = q.ixk, iy0 = q.iy0, iyk = q.iyk;
+      const barr = q.barrido, hayBarr = barr === barr, rc = q.rc, rs = q.rs;
+      const ccx = x0 + an / 2, ccy = y0 + al / 2, Li = q.izq, Ld = q.der, tDedos = t * 1.1, tDest = t * 2.3, tPolvo = t * .08;
+      for (let j = 0; j < n; j++) {
+        const i = lista[j];
+        if (modo === 1 ? SI[i] >= 1 : modo === 2 && SI[i] <= 0) continue;
+        const sx = SX[i], syy = SY[i], hal = pHal[i], w = t * .35 * pSp[i] + pPh[i];
+        let x = x0 + sx * an, y = y0 + syy * al;
+        if (tipo === 2) { // la hoja va girada como en el HTML
+          const ex = x - ccx, ey = y - ccy;
+          x = ccx + ex * rc - ey * rs; y = ccy + ex * rs + ey * rc;
+        } else if (tipo === 1) {
+          const L = sx < .5 ? Li : Ld;
+          const prof = (QL[i] - .55) * al * 1.1; // giro 3D sutil: el brillo hace de profundidad
+          const pvx = L.pvx, pvy = L.pvy;
+          const ex = (x - pvx) * L.cgy + prof * L.sgy, ey = (y - pvy) * L.cgx + prof * L.sgx;
+          const lejos = (sx < .5 ? sx : 1 - sx) * 2; // 0 en el brazo, 1 en las puntas
+          const cs = L.cs, sn = L.sn, zoom = L.zoom;
+          x = pvx + (ex * cs - ey * sn) * zoom + L.sepX;
+          y = pvy + (ex * sn + ey * cs) * zoom + L.resp + sen(tDedos + sx * 9 + L.fase) * 2.5 * lejos;
+          // polvo que se desprende de las puntas de los dedos
+          if (hal && Math.abs(sx - .5) < .14) { const v = tPolvo * pSp[i] + pPh[i], d = v - Math.floor(v); x += L.l * d * 40; y -= d * 50; }
+        }
+        if (ia) { x += ix0 + (syy - .5) * ixk; y += iy0 - (sx - .5) * iyk; }
+        if (hal && tipo === 0) {
+          const r = pHr[i] * halo, ang = pHa[i] + sen(w * .6) * .5;
+          x += cos(ang) * r + sen(w) * 8; y += sen(ang) * r + cos(w) * 8;
+        } else { x += sen(w * 1.7) * 1.2; y += cos(w * 1.3) * 1.2; }
+        // barrido de luz y destellos sueltos
+        let luz = 0;
+        if (hayBarr) { const dd = (sx + syy * .35) - barr; if (dd > -.05 && dd < .02) luz = 1; }
+        if (QC && sen(tDest + pPh[i] * 37) > .985) luz = 1;
+        dx_[i] = x; dy_[i] = y; dl[i] = luz;
+        dc[i] = tipo === 2 ? 2 + pClaro[i] : logo ? -1 : QC ? QC[i] : pClaro[i];
+      }
+    }
   }
 
   function marcarPaso(paso) {
@@ -244,12 +592,8 @@ export function armar(seccion, datos) {
 
   function brillo(A, alfa, oy = 0) {
     if (!A.brillo || alfa < .05) return;
-    const b = A.brillo, bx = b.cx + incl.x * 28, by = b.cy + oy + incl.y * 16, g = ctx.createRadialGradient(bx, by, 0, bx, by, b.r);
-    g.addColorStop(0, `rgba(128,205,240,${.32 * alfa})`);
-    g.addColorStop(.45, `rgba(51,128,186,${.14 * alfa})`);
-    g.addColorStop(1, 'rgba(51,128,186,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(bx - b.r, by - b.r, b.r * 2, b.r * 2);
+    const b = A.brillo;
+    pintor.brillo(b.cx + incl.x * 28, b.cy + oy + incl.y * 16, b.r, alfa);
   }
 
   // ---------- Cuadro (con movimiento) ----------
@@ -294,7 +638,6 @@ export function armar(seccion, datos) {
       if (f > F) { F = f; A = a; eA = ea; eB = eb; s = ss; oy = o; }
     }
     sepS += (sep - sepS) * (1 - Math.exp(-dt * 2.2));
-    const cA = A && A.etapas[eA], cB = A && A.etapas[eB];
 
     // Nube: nace al terminar de caer la hoja y se apaga al llegar a Proceso.
     const nubeT = hojaT0 === null ? 0 : conHoja ? entre(HOJA_ENCIMA - .2, HOJA_ENCIMA + .8, t - hojaT0) : entre(0, 1.1, t - hojaT0);
@@ -306,101 +649,140 @@ export function armar(seccion, datos) {
 
     // Nada a la vista: se limpia una vez y el bucle se detiene.
     if (aNube < .004 && F < .004 && maxF < .01) {
-      if (!limpio) { ctx.clearRect(0, 0, W, H); limpio = true; }
+      if (!limpio) { pintor.limpiar(); limpio = true; }
       corriendo = false;
       return false;
     }
     limpio = false;
 
-    const FH = H * 1.4, seguir = 1 - Math.exp(-dt * 5.5);
+    const FH = H * 1.4, invFH = 1 / FH, seguir = 1 - Math.exp(-dt * 5.5), lejosK = 1 - Math.exp(-dt * 9);
     const usarCursor = cur.activo || cur.pulso > 0;
     const R = cur.pulso > 0 ? 140 : 110, R2 = R * R, RA = 190, RA2 = RA * RA, vuelta = Math.exp(-dt * 4);
     if (cur.pulso > 0) cur.pulso = Math.max(0, cur.pulso - dt * 2.5);
+    // El empujón del cursor se desvanece solo; sin cursor en 2 s ya no hay nada que mover.
+    if (usarCursor) cursorT = t;
+    const empujes = t - cursorT < 2;
+    const lleno = F >= 1; // con la forma del todo a la vista, cada partícula ya entró
     const hojaCae = A && A.tipo === 'hoja';
+    const hojaY0 = hojaCae ? A.etapas[0][0].y0 + oy : 0, hojaAl = hojaCae ? A.etapas[0][0].alto : 1;
+    // Con la mezcla en 0 o en 1 (scroll quieto en una etapa) cada partícula va
+    // a una sola figura: se calcula una vez (el resultado es el mismo).
+    let dos = false, iA = null, iB = null;
+    if (A) {
+      const uno = eA === eB || s <= 0 || s >= 1;
+      const cA = A.etapas[uno && s >= 1 && eA !== eB ? eB : eA];
+      iA = partes(cA);
+      if (!uno) {
+        const cB = A.etapas[eB];
+        iB = partes(cB); dos = true;
+        // En la transición, la partícula que ya llegó (SI = 1) o que no ha
+        // salido (SI = 0) solo necesita una figura.
+        const dl = P.dl;
+        for (let i = 0; i < N; i++) SI[i] = suave(clamp((s - dl[i] * .3) / .7));
+        destinos(cB, planear(cB, oy), DB, 2);
+      }
+      destinos(cA, planear(cA, oy), DA, dos ? 1 : 0);
+    }
+    const { x: px, y: py, f: pf, ox: pox, oy: poy, k: pk, z: pz, hx, hy, dl: pdl, col: pcol } = P;
+    const sp = pSp, ph = pPh;
+    const ax_ = DA.x, ay_ = DA.y, ac_ = DA.c, al_ = DA.l, bx_ = DB.x, by_ = DB.y, bc_ = DB.c, bl_ = DB.l;
+    const ix = incl.x, iy = incl.y, yMax = H + 4;
+    cuenta.fill(0);
     let mf = 0;
 
     for (let i = 0; i < N; i++) {
-      const w = t * .35 * P.sp[i] + P.ph[i];
-      const z = P.z[i];
-      const nx = P.hx[i] * W + Math.sin(w) * 16 - incl.x * (z - .4) * 40;
-      let ny = (P.hy[i] * FH - sy * (.15 + z * .3) + t * (10 + z * 16)) % FH;
-      if (ny < 0) ny += FH;
-      ny = ny - H * .2 - incl.y * (z - .4) * 24;
-      let tx = nx, ty = ny, m = 0, color = -1, luzX = 0;
+      let si = 0, inA = false, inB = false;
       if (A) {
-        const inA = destino(cA, i, oy, w, dA);
-        let inB = inA;
-        if (eA !== eB) inB = destino(cB, i, oy, w, dB);
-        else { dB[0] = dA[0]; dB[1] = dA[1]; dB[2] = dA[2]; dB[3] = dA[3]; }
+        si = dos ? SI[i] : 0;
+        inA = iA[i] >= 0 && si < 1;
+        inB = dos ? iB[i] >= 0 && si > 0 : inA;
+      }
+      let tx, ty, m = 0, color = -1, luzX = 0, nx = 0, ny = 0;
+      // Con la forma del todo a la vista, el lugar en la nube solo cuenta si
+      // la partícula le falta a alguna de las dos figuras.
+      const sinNube = lleno && !hojaCae && px[i] > -9e3 && (inA || si >= 1) && (!dos || inB || si <= 0);
+      if (sinNube && !dos) {
+        // Ya en una figura completa y quieta.
+        tx = ax_[i]; ty = ay_[i]; m = 1; color = ac_[i]; luzX = al_[i];
+      } else {
+        if (!sinNube) {
+          const z = pz[i], w = t * .35 * sp[i] + ph[i];
+          nx = hx[i] * W + sen(w) * 16 - ix * (z - .4) * 40;
+          // módulo con Math.floor: el % con decimales es una llamada lenta en V8
+          ny = hy[i] * FH - sy * (.15 + z * .3) + t * (10 + z * 16);
+          ny = ny - Math.floor(ny * invFH) * FH - H * .2 - iy * (z - .4) * 24;
+        }
+        tx = nx; ty = ny;
         if (inA || inB) {
-          const si = eA === eB ? 0 : suave(clamp((s - P.dl[i] * .3) / .7));
-          const ax = inA ? dA[0] : nx, ay = inA ? dA[1] : ny, bx = inB ? dB[0] : nx, by = inB ? dB[1] : ny;
-          const lx = ax + (bx - ax) * si, ly = ay + (by - ay) * si;
-          m = (inA ? 1 - si : 0) + (inB ? si : 0);
-          color = si < .5 ? (inA ? dA[2] : dB[2]) : (inB ? dB[2] : dA[2]);
-          luzX = si < .5 ? (inA ? dA[3] : 0) : (inB ? dB[3] : 0);
+          const ax = inA ? ax_[i] : nx, ay = inA ? ay_[i] : ny;
+          let lx = ax, ly = ay;
+          if (dos) {
+            const bx = inB ? bx_[i] : nx, by = inB ? by_[i] : ny;
+            lx = ax + (bx - ax) * si; ly = ay + (by - ay) * si;
+            m = (inA ? 1 - si : 0) + (inB ? si : 0);
+            color = si < .5 ? (inA ? ac_[i] : bc_[i]) : (inB ? bc_[i] : ac_[i]);
+            luzX = si < .5 ? (inA ? al_[i] : 0) : (inB ? bl_[i] : 0);
+          } else { m = 1; color = ac_[i]; luzX = al_[i]; }
           // la hoja se deshace de arriba hacia abajo (el retraso depende de la altura del punto)
-          const dl = hojaCae ? clamp((ly - (A.etapas[0][0].y0 + oy)) / A.etapas[0][0].alto) * .7 + P.dl[i] * .3 : P.dl[i];
-          const ff = hojaCae ? suave(clamp((F - (1 - dl) * .6) / .4)) : suave(clamp((F - P.dl[i] * .35) / .65));
-          const arco = (si * (1 - si) * 4 * 30 + ff * (1 - ff) * 4 * 30) * Math.sin(P.ph[i]);
+          const ff = hojaCae
+            ? suave(clamp((F - (1 - (clamp((ly - hojaY0) / hojaAl) * .7 + pdl[i] * .3)) * .6) / .4))
+            : lleno ? 1 : suave(clamp((F - pdl[i] * .35) / .65));
+          const arco = si > 0 && si < 1 || ff < 1 ? (si * (1 - si) * 4 * 30 + ff * (1 - ff) * 4 * 30) * senPh[i] : 0;
           tx = nx + (lx - nx) * ff + arco; ty = ny + (ly - ny) * ff; m *= ff;
         }
       }
-      if (P.x[i] < -9e3) { const ini = hojaCae; P.x[i] = ini ? tx : nx; P.y[i] = ini ? ty : ny; }
-      else if (m === 0 && P.f[i] < .01 && Math.abs(ty - P.y[i]) > H * .7) { P.x[i] = tx; P.y[i] = ty; }
+      let fx = pf[i];
+      if (px[i] < -9e3) { px[i] = hojaCae ? tx : nx; py[i] = hojaCae ? ty : ny; }
+      else if (m === 0 && fx < .01 && Math.abs(ty - py[i]) > H * .7) { px[i] = tx; py[i] = ty; }
       else {
-        const ex = tx - P.x[i], ey = ty - P.y[i], lejos2 = ex * ex + ey * ey;
-        const kk = lejos2 > 6400 ? 1 - Math.exp(-dt * 9) : seguir;
-        P.x[i] += ex * kk; P.y[i] += ey * kk;
+        const ex = tx - px[i], ey = ty - py[i];
+        const kk = ex * ex + ey * ey > 6400 ? lejosK : seguir;
+        px[i] += ex * kk; py[i] += ey * kk;
       }
       // La hoja empieza ya armada sobre el papel (sin fundido de entrada).
-      P.f[i] = hojaCae && P.f[i] === 0 && m > .99 ? 1 : P.f[i] + (m - P.f[i]) * seguir;
-      if (P.f[i] > mf) mf = P.f[i];
+      fx = hojaCae && fx === 0 && m > .99 ? 1 : fx + (m - fx) * seguir;
+      pf[i] = fx;
+      if (fx > mf) mf = fx;
 
-      P.ox[i] *= vuelta; P.oy[i] *= vuelta;
+      if (empujes) { pox[i] *= vuelta; poy[i] *= vuelta; }
       if (usarCursor) {
-        const dx = P.x[i] + P.ox[i] - cur.x, dy = P.y[i] + P.oy[i] - cur.y, d2 = dx * dx + dy * dy;
-        if (P.f[i] > .5 || cur.pulso > 0) {
-          if (d2 < R2 && d2 > 1) { const d = Math.sqrt(d2), e = (1 - d / R) * 260 * dt * (cur.pulso > 0 ? 3 * cur.pulso : 1); P.ox[i] += dx / d * e; P.oy[i] += dy / d * e; }
-        } else if (d2 < RA2 && d2 > 400) { const d = Math.sqrt(d2), e = (1 - d / RA) * 90 * dt; P.ox[i] -= dx / d * e; P.oy[i] -= dy / d * e; }
+        const dx = px[i] + pox[i] - cur.x, dy = py[i] + poy[i] - cur.y, d2 = dx * dx + dy * dy;
+        if (fx > .5 || cur.pulso > 0) {
+          if (d2 < R2 && d2 > 1) { const d = Math.sqrt(d2), e = (1 - d / R) * 260 * dt * (cur.pulso > 0 ? 3 * cur.pulso : 1); pox[i] += dx / d * e; poy[i] += dy / d * e; }
+        } else if (d2 < RA2 && d2 > 400) { const d = Math.sqrt(d2), e = (1 - d / RA) * 90 * dt; pox[i] -= dx / d * e; poy[i] -= dy / d * e; }
       }
-      const a = aNube + (aLogo - aNube) * P.f[i] * (P.hal[i] ? .55 - P.hr[i] * .5 : 1);
-      const c = luzX && P.f[i] > .5 ? 0 : color >= 0 && P.f[i] > .3 ? color : P.col[i];
-      P.k[i] = luzX && P.f[i] > .5 ? NIV - 1 : c * NIV + Math.min(NIV - 1, ((a - aNube) / (aLogo - aNube) * NIV) | 0);
+      // nivel de opacidad: de la nube (0) a la forma (NIV - 1)
+      const c = luzX && fx > .5 ? 0 : color >= 0 && fx > .3 ? color : pcol[i];
+      const nivel = (fx * halF[i] * NIV) | 0, yv = py[i] + poy[i];
+      const key = yv < -4 || yv > yMax ? NK : luzX && fx > .5 ? NIV - 1 : c * NIV + (nivel < NIV - 1 ? nivel : NIV - 1);
+      pk[i] = key;
+      cuenta[key + 1]++;
     }
     maxF = mf;
 
-    ctx.clearRect(0, 0, W, H);
+    pintor.limpiar();
     if (A && A.tipo === 'escena') brillo(A, F * (eB === 4 ? 1 - s : eA === 4 ? 0 : 1), oy);
     dibujar(aNube, aLogo);
     return true;
   }
 
-  // Dibujo por lotes: un relleno por color y nivel de opacidad (orden por counting sort).
+  // Dibujo por lotes, por color y nivel de opacidad. El ciclo de cuadro() ya
+  // contó cuántas van en cada clave; aquí se acomodan las posiciones por clave
+  // (counting sort) y el pintor las recibe en orden.
+  const alfasNube = new Float32Array(NIV);
   function dibujar(aNube, aLogo) {
-    const NK = PALETA.length * NIV;
-    if (!orden || orden.length !== N) orden = new Int32Array(N);
-    cuenta.fill(0);
-    for (let i = 0; i < N; i++) cuenta[P.k[i] + 1]++;
+    if (!ordX || ordX.length !== N) { ordX = new Float32Array(N); ordY = new Float32Array(N); ordK = new Float32Array(N); }
+    const { k: pk, x: px, y: py, ox: pox, oy: poy } = P;
     for (let k = 1; k <= NK; k++) cuenta[k] += cuenta[k - 1];
     inicio.set(cuenta);
-    for (let i = 0; i < N; i++) orden[inicio[P.k[i]]++] = i;
-    for (let key = 0; key < NK; key++) {
-      const a0 = cuenta[key], a1 = cuenta[key + 1];
-      if (a0 === a1) continue;
-      const c = (key / NIV) | 0, l = key % NIV, sz = 1 + l * .15;
-      ctx.globalAlpha = aNube + (aLogo - aNube) * l / (NIV - 1);
-      if (ctx.globalAlpha < .01) continue;
-      ctx.fillStyle = PALETA[c];
-      ctx.beginPath();
-      for (let j = a0; j < a1; j++) {
-        const i = orden[j], x = P.x[i] + P.ox[i], y = P.y[i] + P.oy[i];
-        if (y < -4 || y > H + 4) continue;
-        ctx.rect(x, y, sz, sz);
-      }
-      ctx.fill();
+    for (let i = 0; i < N; i++) {
+      const key = pk[i];
+      if (key === NK) continue;
+      const j = inicio[key]++;
+      ordX[j] = px[i] + pox[i]; ordY[j] = py[i] + poy[i]; ordK[j] = key;
     }
-    ctx.globalAlpha = 1;
+    for (let l = 0; l < NIV; l++) alfasNube[l] = aNube + (aLogo - aNube) * l / (NIV - 1);
+    pintor.puntos(ordX, ordY, ordK, cuenta, cuenta[NK], alfasNube, 0);
   }
 
   function despertar() {
@@ -417,32 +799,33 @@ export function armar(seccion, datos) {
   function figura(a, e) {
     if (figuras[e]) return figuras[e];
     sepS = 0; pEsc = Math.min(1, e / 3);
-    const x = new Float32Array(N), y = new Float32Array(N), porColor = PALETA.map(() => []);
-    for (let i = 0; i < N; i++) {
-      if (!destino(a.etapas[e], i, 0, P.ph[i], dA)) continue;
-      x[i] = dA[0]; y[i] = dA[1];
-      porColor[dA[2] < 0 ? P.col[i] : dA[2]].push(i);
-    }
-    figuras[e] = { x, y, porColor };
+    const porColor = PALETA.map(() => []);
+    const comp = a.etapas[e], idx = partes(comp);
+    destinos(comp, planear(comp, 0), DA, 0);
+    for (let i = 0; i < N; i++) if (idx[i] >= 0) porColor[DA.c[i] < 0 ? P.col[i] : DA.c[i]].push(i);
+    // ya ordenadas por clave (color, nivel más alto), como las pide el pintor
+    const n = porColor.reduce((t, l) => t + l.length, 0), X = new Float32Array(n), Y = new Float32Array(n), K = new Float32Array(n);
+    const lim = new Int32Array(NK + 2);
+    let j = 0;
+    porColor.forEach((lista, c) => {
+      const key = c * NIV + NIV - 1;
+      lim[key] = j;
+      for (const i of lista) { X[j] = DA.x[i]; Y[j] = DA.y[i]; K[j] = key; j++; }
+      lim[key + 1] = j;
+    });
+    // las claves vacías: inicio = fin
+    for (let k = 1; k <= NK; k++) if (lim[k] < lim[k - 1]) lim[k] = lim[k - 1];
+    figuras[e] = { X, Y, K, lim, n };
     return figuras[e];
   }
 
+  const alfasQuieto = new Float32Array(NIV);
   function pintarFigura(a, e, oy, alfa) {
     if (alfa < .01) return;
     if (e < 4) brillo(a, alfa, oy);
     const fg = figura(a, e);
-    ctx.globalAlpha = .95 * alfa;
-    fg.porColor.forEach((lista, c) => {
-      ctx.fillStyle = PALETA[c];
-      ctx.beginPath();
-      for (const i of lista) {
-        const yy = fg.y[i] + oy;
-        if (yy < -4 || yy > H + 4) continue;
-        ctx.rect(fg.x[i], yy, 1.6, 1.6);
-      }
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
+    alfasQuieto[NIV - 1] = .95 * alfa;
+    pintor.puntos(fg.X, fg.Y, fg.K, fg.lim, fg.n, alfasQuieto, oy);
   }
 
   function pintarQuieto(now = performance.now()) {
@@ -463,24 +846,30 @@ export function armar(seccion, datos) {
     }
     marcarPaso(visible && Math.abs(oy) < H * .5 ? e : -1);
     if (!visible) {
-      if (!limpio) { ctx.clearRect(0, 0, W, H); limpio = true; }
+      if (!limpio) { pintor.limpiar(); limpio = true; }
       return false;
     }
     limpio = false;
     const k = clamp((now - fundido.t0) / (FUNDIDO * lento));
-    ctx.clearRect(0, 0, W, H);
+    pintor.limpiar();
     if (k < 1 && fundido.antes >= 0) pintarFigura(a, fundido.antes, oy, 1 - k);
     pintarFigura(a, fundido.actual, oy, fundido.antes >= 0 ? k : 1);
     return k < 1;
   }
 
   // ---------- Arranque ----------
-  medir();
-  // Las partículas se crean en la tarea siguiente: así ningún cuadro carga
-  // con todo el armado (decodificar, medir y crear).
+  // En tareas separadas (ninguna llega a 50 ms con CPU 4×): lienzo y contexto;
+  // medir; crear las partículas por partes (ver crear); revisar los shaders.
   setTimeout(() => {
-    crear();
+    crearLienzo();
+    setTimeout(() => {
+      medir();
+      crear(arrancar);
+    }, 0);
+  }, 0);
 
+  function arrancar() {
+    revisarPintor();
     if (quieto) {
       alHacerScroll(() => pintarQuieto());
       pintarQuieto();
@@ -520,9 +909,9 @@ export function armar(seccion, datos) {
       rz = setTimeout(() => {
         const n = N;
         medir();
-        if (cuantas() !== n) crear();
-        if (quieto) { fundido.actual = -1; pintarQuieto(); } else despertar();
+        const seguir = () => { if (quieto) { fundido.actual = -1; pintarQuieto(); } else despertar(); };
+        if (cuantas() !== n) crear(seguir); else seguir();
       }, 150);
     });
-  }, 0);
+  }
 }

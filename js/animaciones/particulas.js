@@ -1,7 +1,8 @@
 // Partículas OBSI · pesada (🔴)
-// Una sola capa <canvas> 2D fija detrás del contenido. Cada partícula tiene un
-// lugar en la nube y uno en cada forma; el scroll decide hacia qué forma va y
-// cada una llega con su propio retraso (particle morphing + escena sticky).
+// Una sola capa <canvas> fija detrás del contenido (WebGL; 2D si no hay).
+// Cada partícula tiene un lugar en la nube y uno en cada forma; el scroll
+// decide hacia qué forma va y cada una llega con su propio retraso (particle
+// morphing + escena sticky).
 //
 // Recorrido:
 //   · Hero: no hay nube. Cuando papel-app quita la hoja (evento
@@ -15,10 +16,14 @@
 //     rueda del mouse en la primera etapa. Al soltar el scroll, la forma
 //     termina de armarse en la etapa más cercana (avance suavizado).
 //   · Desde Proceso (banda clara, opaca) la nube se apaga y el lienzo se pausa.
-// Cantidad según el equipo: 7000; 4500 con ≤4 núcleos o ≤4 GB; 2400 en
-// celular, táctil o ahorro de datos. Los puntos de las formas están en
-// particulas-datos.js; el dibujo, en particulas-motor.js. Los dos se cargan
-// cuando el hero terminó de entrar (este archivo es solo el arranque).
+// Cantidad según el equipo: 16 000 (la densidad de la demo del Lab); 7000 con
+// ≤4 núcleos o ≤4 GB; 6000 en celular, táctil o ahorro de datos. Los puntos de
+// las formas están en particulas-datos.js (y los extra de las manos, solo para
+// 16 000, en particulas-datos-mas.js); el dibujo, en particulas-motor.js. Se
+// cargan cuando el hero terminó de entrar (este archivo es solo el arranque).
+// Dibujo: WebGL, un solo dibujo por cuadro, con el borde de cada cuadrito
+// suavizado igual que en 2D; si no hay WebGL, Canvas 2D con un trazo por color.
+// Densidad de pantalla máxima 2.
 // Usa el bucle único (enCadaCuadro) y el listener único de scroll de util.js;
 // el bucle se detiene solo cuando no hay partículas a la vista.
 // Menos movimiento: sin nube ni hoja; la escena muestra la figura final de
@@ -27,6 +32,8 @@
 
 import { trasPrimerPintado } from './util.js';
 
+const PUNTOS_BASE = 7000; // puntos de manos en particulas-datos.js
+
 function quitarAnimacion(seccion) {
   seccion.dataset.anim = seccion.dataset.anim.split(/\s+/).filter((n) => n !== 'particulas').join(' ');
 }
@@ -34,7 +41,8 @@ function quitarAnimacion(seccion) {
 export function iniciar(secciones) {
   const seccion = secciones[0];
   if (!seccion) return;
-  // El motor y los puntos de las formas (~115 KB con gzip) se piden cuando el
+  // El motor y los puntos de las formas (~115 KB con gzip; +50 KB en escritorio
+  // con 16 000) se piden cuando el
   // hero ya entró (evento de hero-entrada): no compiten con el primer pintado
   // ni con el elemento más grande del hero (LCP). Hacen falta hasta que se va
   // la hoja.
@@ -43,7 +51,10 @@ export function iniciar(secciones) {
     if (pedido) return;
     pedido = true;
     Promise.all([import('./particulas-motor.js'), import('./particulas-datos.js')])
-      .then(([motor, datos]) => motor.armar(seccion, datos))
+      // En escritorio con 16 000 partículas, también los puntos extra de las manos.
+      .then(([motor, datos]) => (motor.cuantas() > PUNTOS_BASE
+        ? import('./particulas-datos-mas.js').then((mas) => motor.armar(seccion, datos, mas))
+        : motor.armar(seccion, datos)))
       .catch((error) => {
         console.warn('[anim] "particulas" no arrancó:', error);
         quitarAnimacion(seccion);
