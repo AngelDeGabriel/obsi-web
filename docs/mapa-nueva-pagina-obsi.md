@@ -128,7 +128,7 @@ Todo respeta `prefers-reduced-motion` (solo fundidos cortos) y usa una sola curv
 
 ## 5. Información que falta o está floja (no se inventó)
 
-1. **Resultado real de Gaya:** ¿qué mejoró? (tiempo ahorrado, lotes registrados, menos papel). ¿Gaya acepta salir con nombre y logo?
+1. **Resultado real de Gaya:** ¿qué mejoró? (tiempo ahorrado, lotes registrados, menos papel). Nombre y logo de Gaya: sí se pueden usar (confirmado por el dueño).
 2. **Testimonio:** ¿alguien de Gaya podría dar 1 o 2 frases reales?
 3. **Fotos del equipo** (o ¿prefieren ilustración?).
 4. **Más proyectos o clientes**, aunque sean escolares o pequeños.
