@@ -1,0 +1,34 @@
+/* Proceso · media (atada al scroll; transform)
+   La línea la mueve el JS directo (sin transición). Los números se encienden con
+   opacity + transform de un círculo ya pintado; excepción anotada: el color del
+   número (texto de 48 px) también hace transición.
+   Todo bajo .pr-listo: sin JS o con menos movimiento queda lleno y encendido. */
+
+[data-anim~="proceso"].pr-listo .paso__num {
+  isolation: isolate;
+  background: #fff;
+  border-color: var(--linea-clara);
+  color: var(--niebla-clara);
+  transition: color calc(var(--t-corta) * 1.5) var(--ease);
+}
+@media (min-width: 820px) {
+  [data-anim~="proceso"].pr-listo .paso__num { position: relative; }
+}
+[data-anim~="proceso"].pr-listo .paso__num::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--cobalto);
+  opacity: 0;
+  transform: scale(.6);
+  transition:
+    opacity calc(var(--t-corta) * 1.5) var(--ease),
+    transform calc(var(--t-corta) * 1.5) var(--ease);
+}
+[data-anim~="proceso"].pr-listo .pr-encendido .paso__num { color: #fff; }
+[data-anim~="proceso"].pr-listo .pr-encendido .paso__num::before {
+  opacity: 1;
+  transform: none;
+}
