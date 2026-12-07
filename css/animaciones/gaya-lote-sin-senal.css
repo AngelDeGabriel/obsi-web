@@ -1,0 +1,175 @@
+/* Gaya · Lote 0427: "Sin señal" → "Sincronizado" · ligera
+   Solo transform y opacity. Excepción anotada: stroke-dashoffset en la
+   palomita del último aviso (un trazo de 1.25em).
+   Todo depende de .ls-preparado (lo pone el JS al armar la línea, los puntos
+   y los avisos): sin JS o si el módulo falla, la pantalla queda como en el HTML.
+   Tiempos de la demo aprobada, como múltiplos de los tokens:
+   250 = corta×1.25 · 300 = corta×1.5 · 400 = corta×2 · 800 = larga ·
+   900 = media×1.8 · 1400 = larga×1.75. Retrasos: 150 y 270 entre puntos. */
+
+[data-anim~="gaya-lote-sin-senal"] {
+  --ls-l: var(--lentitud, 1);
+  --ls-250: calc(var(--t-corta) * 1.25 * var(--ls-l));
+  --ls-300: calc(var(--t-corta) * 1.5 * var(--ls-l));
+  --ls-400: calc(var(--t-corta) * 2 * var(--ls-l));
+  --ls-800: calc(var(--t-larga) * var(--ls-l));
+  --ls-900: calc(var(--t-media) * 1.8 * var(--ls-l));
+  --ls-1400: calc(var(--t-larga) * 1.75 * var(--ls-l));
+  --ls-150: calc(150ms * var(--ls-l));
+}
+
+/* ---------- Armado ---------- */
+[data-anim~="gaya-lote-sin-senal"].ls-preparado .gaya-historia { position: relative; }
+
+/* Línea verde que baja sobre el riel (el borde izquierdo de la lista) */
+[data-anim~="gaya-lote-sin-senal"] .ls-linea {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 3px;
+  background: var(--gaya-verde);
+  transform-origin: top;
+  transform: scaleY(0);
+}
+
+/* Puntos: el del HTML queda vacío y encima se llena uno nuevo */
+[data-anim~="gaya-lote-sin-senal"].ls-preparado .gaya-historia li:not(.futuro)::before {
+  background: var(--gaya-arena);
+  box-shadow: none;
+}
+[data-anim~="gaya-lote-sin-senal"] .ls-punto,
+[data-anim~="gaya-lote-sin-senal"] .ls-halo {
+  position: absolute;
+  left: calc(-6cqi - 8px);
+  top: .3em;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+[data-anim~="gaya-lote-sin-senal"] .ls-punto {
+  z-index: 1;
+  background: var(--gaya-verde);
+  transform: scale(0);
+}
+[data-anim~="gaya-lote-sin-senal"] .ahora .ls-punto {
+  background: var(--gaya-oro);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--gaya-oro) 25%, transparent);
+}
+[data-anim~="gaya-lote-sin-senal"] .ls-halo {
+  background: var(--gaya-oro);
+  opacity: 0;
+}
+
+/* Aviso: tres mensajes en la misma celda y la barrita de envío */
+[data-anim~="gaya-lote-sin-senal"].ls-preparado .gaya-sin-senal {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+}
+[data-anim~="gaya-lote-sin-senal"] .ls-msg {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: .6em;
+}
+[data-anim~="gaya-lote-sin-senal"] .ls-msg svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-anim~="gaya-lote-sin-senal"] .ls-m2,
+[data-anim~="gaya-lote-sin-senal"] .ls-m3 { opacity: 0; transform: translateY(10px); }
+/* 1.1 y hueco de 2: sin el puntito del remate redondo antes de trazarse */
+[data-anim~="gaya-lote-sin-senal"] .ls-palomita { stroke-dasharray: 1 2; stroke-dashoffset: 1.1; }
+[data-anim~="gaya-lote-sin-senal"] .ls-barra {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: color-mix(in srgb, var(--gaya-crema) 55%, var(--gaya-verde));
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+/* ---------- Secuencia (clases que pone el JS en la pantalla) ---------- */
+/* La línea baja y los puntos se llenan, 270 ms entre cada uno */
+[data-anim~="gaya-lote-sin-senal"].ls-play .ls-linea {
+  transform: scaleY(var(--ls-k, .72));
+  transition: transform var(--ls-900) var(--ease);
+}
+[data-anim~="gaya-lote-sin-senal"].ls-play .ls-punto {
+  transform: none;
+  transition: transform var(--ls-300) var(--ease);
+  transition-delay: calc((150ms + var(--ls-i, 0) * 270ms) * var(--ls-l));
+}
+/* Clasificado late 3 veces */
+[data-anim~="gaya-lote-sin-senal"].ls-play .ls-halo {
+  animation: ls-halo var(--ls-1400) var(--ease) calc(900ms * var(--ls-l)) 3;
+}
+@keyframes ls-halo {
+  0% { opacity: .35; transform: scale(.6); }
+  100% { opacity: 0; transform: scale(2.1); }
+}
+/* "Señal de vuelta: enviando…" con barrita */
+[data-anim~="gaya-lote-sin-senal"].ls-s2 .ls-m1 {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity var(--ls-250) var(--ease), transform var(--ls-250) var(--ease);
+}
+[data-anim~="gaya-lote-sin-senal"].ls-s2 .ls-m2 {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--ls-300) var(--ease), transform var(--ls-300) var(--ease);
+}
+[data-anim~="gaya-lote-sin-senal"].ls-s2 .ls-barra {
+  transform: scaleX(1);
+  transition: transform var(--ls-800) var(--ease) var(--ls-150);
+}
+/* "Sincronizado…" con palomita */
+[data-anim~="gaya-lote-sin-senal"].ls-s3 .ls-m2 {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity var(--ls-250) var(--ease), transform var(--ls-250) var(--ease);
+}
+[data-anim~="gaya-lote-sin-senal"].ls-s3 .ls-m3 {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--ls-300) var(--ease), transform var(--ls-300) var(--ease);
+}
+[data-anim~="gaya-lote-sin-senal"].ls-s3 .ls-barra {
+  opacity: 0;
+  transition: opacity var(--ls-300) var(--ease);
+}
+[data-anim~="gaya-lote-sin-senal"].ls-s3 .ls-palomita {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--ls-400) var(--ease) var(--ls-150);
+}
+/* Terminó: el halo sale del todo */
+[data-anim~="gaya-lote-sin-senal"].ls-fin .ls-halo { display: none; }
+
+/* Salto al final cuando la pantalla dejó de estar activa a medio camino */
+[data-anim~="gaya-lote-sin-senal"].ls-instante * { transition: none !important; animation: none !important; }
+
+/* Menos movimiento: el estado final, solo con un fundido de 200 ms */
+@media (prefers-reduced-motion: reduce) {
+  [data-anim~="gaya-lote-sin-senal"] * {
+    transition: opacity var(--t-corta) linear !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+  [data-anim~="gaya-lote-sin-senal"] .ls-linea { transform: scaleY(var(--ls-k, .72)); opacity: 0; }
+  [data-anim~="gaya-lote-sin-senal"].ls-play .ls-linea { opacity: 1; }
+  [data-anim~="gaya-lote-sin-senal"] .ls-punto { transform: none; opacity: 0; }
+  [data-anim~="gaya-lote-sin-senal"].ls-play .ls-punto { opacity: 1; }
+  [data-anim~="gaya-lote-sin-senal"] .ls-msg { transform: none !important; }
+  [data-anim~="gaya-lote-sin-senal"] .ls-palomita { stroke-dashoffset: 0; }
+  [data-anim~="gaya-lote-sin-senal"] .ls-barra,
+  [data-anim~="gaya-lote-sin-senal"] .ls-halo { display: none; }
+}
