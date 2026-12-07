@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/animaciones/navegacion.css">
 <link rel="stylesheet" href="css/animaciones/hero-entrada.css">
 <link rel="stylesheet" href="css/animaciones/papel-app.css">
+<link rel="stylesheet" href="css/animaciones/aparecer.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -109,15 +110,15 @@
 <!-- 3. PRUEBA RÁPIDA -->
 <section class="franja" aria-label="Por qué confiar en OBSI">
   <ul class="contenedor franja__lista">
-    <li>
+    <li data-anim="aparecer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
       <span><b>Hecho en Veracruz</b>, cerca de tu negocio</span>
     </li>
-    <li>
+    <li data-anim="aparecer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
       <span><b>En uso con Gaya Vainilla y Especias</b>, en Gutiérrez Zamora</span>
     </li>
-    <li>
+    <li data-anim="aparecer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg>
       <span><b>Funciona sin internet</b>, aunque no haya señal</span>
     </li>
@@ -128,12 +129,12 @@
 <section class="banda" id="servicios" aria-labelledby="servicios-titulo">
   <div class="contenedor">
     <div class="reticula encabezado">
-      <h2 class="encabezado__titulo" id="servicios-titulo">Hacemos el software que tu operación necesita, no uno de catálogo</h2>
-      <p class="entrada encabezado__texto">Si hoy algo de tu negocio se lleva en papel, en Excel o por WhatsApp, lo podemos ordenar.</p>
+      <h2 class="encabezado__titulo" id="servicios-titulo" data-anim="aparecer">Hacemos el software que tu operación necesita, no uno de catálogo</h2>
+      <p class="entrada encabezado__texto" data-anim="aparecer">Si hoy algo de tu negocio se lleva en papel, en Excel o por WhatsApp, lo podemos ordenar.</p>
     </div>
 
     <div class="reticula servicios">
-      <article class="servicio servicio--principal">
+      <article class="servicio servicio--principal" data-anim="aparecer">
         <img class="servicio__fondo" src="assets/logo/obsi-isotipo-360.webp" alt="" width="328" height="360" loading="lazy" decoding="async">
         <p class="etiqueta">Lo que une todo</p>
         <h3>Software a la medida</h3>
@@ -150,7 +151,7 @@
       </article>
 
       <div class="servicios__lado">
-        <article class="servicio servicio--chico">
+        <article class="servicio servicio--chico" data-anim="aparecer">
           <div class="mini-escena mini-escena--movil" aria-hidden="true">
             <span class="me-telefono"><span class="me-aviso"></span></span>
           </div>
@@ -160,7 +161,7 @@
             <a class="enlace-wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20me%20interesa%20una%20app%20m%C3%B3vil." target="_blank" rel="noopener">Preguntar por una app</a>
           </div>
         </article>
-        <article class="servicio servicio--chico">
+        <article class="servicio servicio--chico" data-anim="aparecer">
           <div class="mini-escena mini-escena--web" aria-hidden="true">
             <span class="me-tabla"><i></i><i></i><i></i><i></i></span>
           </div>
@@ -170,7 +171,7 @@
             <a class="enlace-wa" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20me%20interesa%20un%20sistema%20web." target="_blank" rel="noopener">Preguntar por un sistema web</a>
           </div>
         </article>
-        <article class="servicio servicio--chico">
+        <article class="servicio servicio--chico" data-anim="aparecer">
           <div class="mini-escena mini-escena--auto" aria-hidden="true">
             <span class="me-caja me-caja--a"></span><span class="me-caja me-caja--b"></span><span class="me-archivo"></span>
           </div>
@@ -183,36 +184,36 @@
       </div>
     </div>
 
-    <p class="servicios__otro">¿Tu idea no encaja aquí? <a href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20tengo%20una%20idea%20que%20no%20encaja%20en%20sus%20servicios%20y%20quiero%20una%20propuesta." target="_blank" rel="noopener">Pídenos una propuesta</a>.</p>
+    <p class="servicios__otro" data-anim="aparecer">¿Tu idea no encaja aquí? <a href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20tengo%20una%20idea%20que%20no%20encaja%20en%20sus%20servicios%20y%20quiero%20una%20propuesta." target="_blank" rel="noopener">Pídenos una propuesta</a>.</p>
   </div>
 </section>
 
 <!-- 5. PROCESO -->
 <section class="banda banda--clara" id="proceso" aria-labelledby="proceso-titulo">
   <div class="contenedor">
-    <h2 id="proceso-titulo">Así trabajamos contigo</h2>
-    <p class="entrada proceso__intro">No necesitas saber de tecnología. Tú conoces tu negocio; nosotros nos encargamos de la parte técnica.</p>
+    <h2 id="proceso-titulo" data-anim="aparecer">Así trabajamos contigo</h2>
+    <p class="entrada proceso__intro" data-anim="aparecer">No necesitas saber de tecnología. Tú conoces tu negocio; nosotros nos encargamos de la parte técnica.</p>
     <div class="proceso">
       <span class="proceso__linea" aria-hidden="true"><i></i></span>
       <ol class="proceso__pasos">
-        <li class="paso">
+        <li class="paso" data-anim="aparecer">
           <span class="paso__num" aria-hidden="true">1</span>
           <h3>Platicamos</h3>
           <p>Nos cuentas cómo trabajas hoy. Es gratis y sin compromiso: después de la primera plática te damos una propuesta.</p>
         </li>
-        <li class="paso">
+        <li class="paso" data-anim="aparecer">
           <span class="paso__num" aria-hidden="true">2</span>
           <h3>Diseñamos y construimos</h3>
           <p>Avanzamos en entregas cortas, para que veas el sistema crecer desde el principio.</p>
         </li>
-        <li class="paso">
+        <li class="paso" data-anim="aparecer">
           <span class="paso__num" aria-hidden="true">3</span>
           <h3>Lanzamos y te capacitamos</h3>
           <p>Te acompañamos en el lanzamiento, capacitamos a tu equipo y seguimos con el soporte.</p>
         </li>
       </ol>
     </div>
-    <a class="boton boton--marino proceso__accion" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20quiero%20agendar%20la%20primera%20pl%C3%A1tica." target="_blank" rel="noopener">
+    <a class="boton boton--marino proceso__accion" data-anim="aparecer" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20quiero%20agendar%20la%20primera%20pl%C3%A1tica." target="_blank" rel="noopener">
       <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
       Agendar la primera plática
     </a>
@@ -295,22 +296,22 @@
 <!-- 7. EQUIPO -->
 <section class="banda banda--sin-arriba" id="equipo" aria-labelledby="equipo-titulo">
   <div class="contenedor">
-    <h2 id="equipo-titulo">Las personas detrás de OBSI</h2>
-    <p class="entrada equipo__intro">Somos un equipo pequeño en Veracruz. Platicas directo con quienes construyen tu sistema.</p>
+    <h2 id="equipo-titulo" data-anim="aparecer">Las personas detrás de OBSI</h2>
+    <p class="entrada equipo__intro" data-anim="aparecer">Somos un equipo pequeño en Veracruz. Platicas directo con quienes construyen tu sistema.</p>
     <div class="reticula equipo">
-      <article class="persona">
+      <article class="persona" data-anim="aparecer">
         <div class="persona__foto" aria-hidden="true">JP</div>
         <h3>Josué Pérez Tapia</h3>
         <p class="persona__rol">CEO y backend</p>
         <p class="pendiente">Pendiente: foto y una línea personal.</p>
       </article>
-      <article class="persona">
+      <article class="persona" data-anim="aparecer">
         <div class="persona__foto" aria-hidden="true">AC</div>
         <h3>Andrey Emilio Cabriales Ramírez</h3>
         <p class="persona__rol">Producto y web</p>
         <p class="pendiente">Pendiente: foto y una línea personal.</p>
       </article>
-      <article class="persona">
+      <article class="persona" data-anim="aparecer">
         <div class="persona__foto" aria-hidden="true">ÁA</div>
         <h3>Ángel de Gabriel Aparicio Maldonado</h3>
         <p class="persona__rol">Desarrollo móvil</p>
@@ -323,21 +324,21 @@
 <!-- 8. PREGUNTAS -->
 <section class="banda banda--clara" id="preguntas" aria-labelledby="preguntas-titulo">
   <div class="contenedor">
-    <h2 id="preguntas-titulo">Preguntas frecuentes</h2>
+    <h2 id="preguntas-titulo" data-anim="aparecer">Preguntas frecuentes</h2>
     <div class="preguntas">
-      <div class="pregunta">
+      <div class="pregunta" data-anim="aparecer">
         <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r1" id="p1">¿Cuánto cuesta?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
         <div class="pregunta__respuesta" id="r1" role="region" aria-labelledby="p1"><div><p>Depende de lo que necesites. Después de la primera plática te damos una propuesta sin compromiso.</p></div></div>
       </div>
-      <div class="pregunta">
+      <div class="pregunta" data-anim="aparecer">
         <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r2" id="p2">¿Cuánto tiempo tarda?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
         <div class="pregunta__respuesta" id="r2" role="region" aria-labelledby="p2"><div><p>Algunas semanas para lo sencillo y algunos meses para un sistema completo.</p></div></div>
       </div>
-      <div class="pregunta">
+      <div class="pregunta" data-anim="aparecer">
         <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r3" id="p3">¿Necesito saber de tecnología?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
         <div class="pregunta__respuesta" id="r3" role="region" aria-labelledby="p3"><div><p>No. Tú conoces tu negocio y nosotros nos encargamos de la parte técnica.</p></div></div>
       </div>
-      <div class="pregunta">
+      <div class="pregunta" data-anim="aparecer">
         <h3><button class="pregunta__boton" type="button" aria-expanded="true" aria-controls="r4" id="p4">¿Hay soporte después?<span class="pregunta__signo" aria-hidden="true"></span></button></h3>
         <div class="pregunta__respuesta" id="r4" role="region" aria-labelledby="p4"><div><p>Sí. Seguimos contigo cuando el sistema ya está en uso.</p></div></div>
       </div>
@@ -348,16 +349,16 @@
 <!-- 9. CIERRE -->
 <section class="banda cierre" id="contacto" aria-labelledby="cierre-titulo">
   <div class="contenedor cierre__contenido">
-    <h2 id="cierre-titulo">¿Tienes un proceso que te quita tiempo? Platiquémoslo</h2>
-    <div class="chat" aria-hidden="true">
+    <h2 id="cierre-titulo" data-anim="aparecer">¿Tienes un proceso que te quita tiempo? Platiquémoslo</h2>
+    <div class="chat" aria-hidden="true" data-anim="aparecer">
       <p class="chat__encabezado">WhatsApp de OBSI</p>
       <p class="chat__burbuja"><span class="chat__texto">Hola OBSI, tengo un proceso que me quita tiempo y quiero platicarlo.</span></p>
     </div>
-    <a class="boton boton--wa boton--grande" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20tengo%20un%20proceso%20que%20me%20quita%20tiempo%20y%20quiero%20platicarlo." target="_blank" rel="noopener">
+    <a class="boton boton--wa boton--grande" data-anim="aparecer" href="https://wa.me/527821663819?text=Hola%20OBSI%2C%20tengo%20un%20proceso%20que%20me%20quita%20tiempo%20y%20quiero%20platicarlo." target="_blank" rel="noopener">
       <svg class="icono-wa" aria-hidden="true"><use href="#i-wa"/></svg>
       Escribir por WhatsApp
     </a>
-    <p class="cierre__datos">O llámanos al <a href="tel:+527821663819">782 166 3819</a> o escribe a <a href="mailto:contacto.obsi@gmail.com">contacto.obsi@gmail.com</a></p>
+    <p class="cierre__datos" data-anim="aparecer">O llámanos al <a href="tel:+527821663819">782 166 3819</a> o escribe a <a href="mailto:contacto.obsi@gmail.com">contacto.obsi@gmail.com</a></p>
   </div>
 </section>
 
