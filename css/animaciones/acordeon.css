@@ -1,0 +1,78 @@
+/* Preguntas · acordeón · media
+   Excepción anotada: la altura se anima con grid-template-rows (0fr → 1fr), que
+   recalcula layout. Es corta (300 ms), solo al tocar y en un bloque chico.
+   El texto se funde con opacity y el signo gira con transform.
+   Todo bajo .js: sin JS, o si el módulo falla (main.js quita data-anim),
+   las respuestas quedan abiertas y sin signo. */
+
+.js [data-anim~="acordeon"] {
+  --ac-t: calc(var(--t-corta) * 1.5 * var(--lentitud, 1));
+}
+
+/* Estado cerrado desde el primer pintado: sin salto ni animación al arrancar */
+.js [data-anim~="acordeon"] .pregunta__respuesta {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;          /* fuera del Tab y del lector de pantalla */
+}
+.js [data-anim~="acordeon"] .pregunta__respuesta > div { min-height: 0; }
+.js [data-anim~="acordeon"] .pregunta__respuesta p { opacity: 0; }
+
+.js [data-anim~="acordeon"] .ac-abierta .pregunta__respuesta {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.js [data-anim~="acordeon"] .ac-abierta .pregunta__respuesta p { opacity: 1; }
+
+/* Transiciones solo con el módulo listo.
+   visibility con duración: queda visible mientras dura el cierre y se oculta al final. */
+.js [data-anim~="acordeon"].ac-listo .pregunta__respuesta {
+  transition:
+    grid-template-rows var(--ac-t) var(--ease),
+    visibility var(--ac-t);
+}
+.js [data-anim~="acordeon"].ac-listo .pregunta__respuesta p {
+  transition: opacity var(--ac-t) var(--ease);
+}
+
+/* Botón y signo "+" → "×" */
+.js [data-anim~="acordeon"] .pregunta__boton { cursor: pointer; }
+.js [data-anim~="acordeon"] .pregunta__signo {
+  display: block;
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--cobalto);
+}
+.js [data-anim~="acordeon"] .pregunta__signo::before,
+.js [data-anim~="acordeon"] .pregunta__signo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.js [data-anim~="acordeon"] .pregunta__signo::after { transform: rotate(90deg); }
+.js [data-anim~="acordeon"] .ac-abierta .pregunta__signo { transform: rotate(45deg); }
+.js [data-anim~="acordeon"].ac-listo .pregunta__signo {
+  transition: transform var(--ac-t) var(--ease);
+}
+
+/* Ratón: el título toma el color de acento. Táctil: respuesta al presionar. */
+@media (hover: hover) and (pointer: fine) {
+  .js [data-anim~="acordeon"] .pregunta__boton:hover { color: var(--cobalto); }
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .js [data-anim~="acordeon"] .pregunta__boton:active { opacity: .6; }
+}
+
+/* Menos movimiento: la altura cambia de golpe, el texto se funde (200 ms) y el
+   signo cambia sin girar. */
+@media (prefers-reduced-motion: reduce) {
+  .js [data-anim~="acordeon"].ac-listo .pregunta__respuesta { transition-property: visibility; }
+  .js [data-anim~="acordeon"].ac-listo .pregunta__signo { transition-property: none; }
+}
