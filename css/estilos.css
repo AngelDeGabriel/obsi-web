@@ -371,14 +371,14 @@ button { font: inherit; color: inherit; }
 .leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: .9em; }
 .leyenda i { display: inline-block; width: .7em; height: .7em; margin-right: 4px; border-radius: 3px; }
 
-.barras p {
+.barras p:not(.gaya__titulo) {
   display: grid;
   grid-template-columns: 5.6em 1fr 2em;
   gap: 6px;
   align-items: center;
 }
-.barras h3, .barras p:last-child { margin-bottom: auto; }
-.barras p + p { margin-top: 1.1em; }
+.barras .gaya__titulo, .barras p:last-child { margin-bottom: auto; }
+.barras p:not(.gaya__titulo) + p { margin-top: 1.1em; }
 .barras__pista {
   height: .8em;
   border-radius: 99px;
