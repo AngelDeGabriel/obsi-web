@@ -1,0 +1,90 @@
+/* Caso Gaya · scroll narrativo (sticky) · media
+   Solo escritorio (≥ 820 px). La tableta queda fija y centrada en la ventana;
+   sus tres pantallas se apilan en la misma celda. Cambiar de pantalla es
+   opacity + transform.
+   Orden fijo, sin z-index: la pantalla activa y las anteriores quedan opacas, y
+   solo las posteriores se ocultan. Avanzar funde la nueva encima; regresar
+   funde la de arriba y deja ver la anterior. Nunca se ve el fondo entre dos
+   pantallas, y una vuelta a medio camino invierte la transición sin saltos.
+   Todo bajo .js: sin JS, o si el módulo falla (main.js quita data-anim), las
+   pantallas quedan una debajo de otra. Ningún padre tiene overflow hidden/auto
+   (body usa overflow-x: clip, que no rompe el sticky). */
+
+@media (min-width: 820px) {
+  .js [data-anim~="gaya-sticky"] {
+    --gs-t: calc(var(--t-media) * var(--lentitud, 1));
+  }
+
+  /* Los pasos se separan para que cada uno tenga su turno en el centro */
+  .js [data-anim~="gaya-sticky"] .caso__texto { padding-bottom: 36svh; }
+  .js [data-anim~="gaya-sticky"] .caso__paso {
+    position: relative;
+    margin-top: clamp(48px, 22svh, 240px);
+  }
+
+  /* El visor ocupa una ventana completa y centra la tableta: queda fijo
+     mientras el texto avanza y se suelta al terminar la sección. */
+  .js [data-anim~="gaya-sticky"] .caso__visor {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  /* En ventanas bajas la tableta se achica para caber completa */
+  .js [data-anim~="gaya-sticky"] .caso__dispositivo {
+    width: min(100%, calc((100svh - 140px) * 4 / 3));
+    margin-inline: auto;
+  }
+  .js [data-anim~="gaya-sticky"] .caso__pantalla { grid-area: 1 / 1; }
+
+  /* Pantallas posteriores a la activa: ocultas y un poco más chicas */
+  .js [data-anim~="gaya-sticky"]:not([data-gs-pantalla="1"]):not([data-gs-pantalla="2"]) .caso__pantalla[data-pantalla="1"],
+  .js [data-anim~="gaya-sticky"]:not([data-gs-pantalla="2"]) .caso__pantalla[data-pantalla="2"] {
+    opacity: 0;
+    transform: scale(.97);
+  }
+
+  .js [data-anim~="gaya-sticky"].gs-listo .caso__pantalla {
+    transition:
+      opacity var(--gs-t) var(--ease),
+      transform var(--gs-t) var(--ease);
+  }
+
+  /* El paso que manda: su línea izquierda se enciende */
+  .js [data-anim~="gaya-sticky"] .caso__paso::before {
+    content: "";
+    position: absolute;
+    left: -2px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--destello);
+    opacity: 0;
+    transform: scaleY(.3);
+    transform-origin: top;
+  }
+  .js [data-anim~="gaya-sticky"].gs-listo .caso__paso::before {
+    transition:
+      opacity var(--gs-t) var(--ease),
+      transform var(--gs-t) var(--ease);
+  }
+  .js [data-anim~="gaya-sticky"] .caso__paso.gs-actual::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Llegar con un salto (tableta fuera de vista): sin fundido */
+  .js [data-anim~="gaya-sticky"].gs-instante .caso__pantalla,
+  .js [data-anim~="gaya-sticky"].gs-instante .caso__paso::before { transition: none; }
+}
+
+/* Menos movimiento: la tableta sigue fija (es acomodo, no movimiento);
+   el cambio es solo un fundido de 200 ms, sin escala. */
+@media (min-width: 820px) and (prefers-reduced-motion: reduce) {
+  .js [data-anim~="gaya-sticky"] .caso__pantalla,
+  .js [data-anim~="gaya-sticky"] .caso__paso::before { transform: none !important; }
+}
