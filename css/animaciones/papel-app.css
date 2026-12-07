@@ -8,7 +8,7 @@
 
 [data-anim~="papel-app"] {
   --pa-lento: var(--lentitud, 1);
-  --pa-escaneo: calc(950ms * var(--pa-lento));
+  --pa-escaneo: calc(var(--t-larga) * var(--pa-lento));
   container-type: inline-size;
 }
 
@@ -113,6 +113,16 @@
 [data-anim~="papel-app"].pa-lite.pa-escaneo .papel-capa::before {
   opacity: 0;
   transition: opacity calc(var(--t-media) * var(--pa-lento)) var(--ease);
+}
+
+/* ---------- Con partículas: la hoja solo se funde (200 ms) y las partículas
+   que la reemplazan se deshacen (ver particulas.js) ---------- */
+[data-anim~="papel-app"].pa-particulas .escaneo { display: none; }
+[data-anim~="papel-app"].pa-particulas.pa-escaneo .papel { clip-path: inset(0); }
+[data-anim~="papel-app"].pa-particulas.pa-escaneo .papel,
+[data-anim~="papel-app"].pa-particulas.pa-escaneo .papel-capa::before {
+  opacity: 0;
+  transition: opacity calc(var(--t-corta) * var(--pa-lento)) var(--ease);
 }
 
 /* ---------- Tablero ---------- */
