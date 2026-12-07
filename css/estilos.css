@@ -408,6 +408,7 @@ button { font: inherit; color: inherit; }
 .franja__lista li { display: flex; align-items: center; gap: 14px; color: var(--niebla); font-size: 16px; }
 .franja__lista b { color: var(--tinta); font-weight: 600; }
 .franja svg { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--destello); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.franja .franja__punto { fill: var(--destello); stroke: none; }
 
 /* =========================================================
    4. Servicios (7 + 5 columnas)
