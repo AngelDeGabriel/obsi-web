@@ -3,5 +3,5 @@
 # Si agregas una carpeta nueva que el sitio necesite, súmala al comando cp.
 
 [build]
-  command = "rm -rf dist && mkdir dist && cp -R index.html css js assets dist/"
+  command = "rm -rf dist && mkdir dist && cp -R index.html privacidad.html css js assets dist/"
   publish = "dist"
