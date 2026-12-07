@@ -16,17 +16,8 @@
   height: 100vh;
   height: 100svh;
 }
-/* Imanes de scroll (uno por etapa, los pone el JS). El scroll-snap solo se
-   activa mientras la escena está a la vista (clase pt-imanes). */
-[data-anim~="particulas"] .pt-iman {
-  position: absolute;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  scroll-snap-align: start;
-  pointer-events: none;
-}
-html:has([data-anim~="particulas"].pt-imanes) { scroll-snap-type: y proximity; }
+/* Sin imanes de scroll (scroll-snap): atrapaban la rueda del mouse en la
+   primera etapa. El JS termina la etapa más cercana al soltar el scroll. */
 
 /* Frases: todas en la misma celda, arriba al centro; se ve la de la etapa. */
 .js [data-anim~="particulas"] .escena-manos__textos {
