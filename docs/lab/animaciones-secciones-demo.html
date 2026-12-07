@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBSI · 4 animaciones de sección (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Tokens (en la web real: usar los tokens y fuentes del repo) ===== */
+:root{
+  --ease: cubic-bezier(.22,1,.36,1);        /* curva única de OBSI */
+  --navy:#0a1229; --navy-2:#0f1b3a; --frame:#16264f; --line:#1f2f57;
+  --txt:#e8edf7; --muted:#9aa7c2; --cyan:#7cc4ef;
+  --cream:#f5f1e6; --card:#fff; --green:#2f6a4a; --green-d:#245a3d;
+  --gold:#8f7424; --amber:#d1a531; --red:#b5473a; --ink:#22251f; --soft:#e7dfcc;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--navy);color:var(--txt);font:400 16px/1.55 "Instrument Sans",system-ui,sans-serif}
+body{padding:0 clamp(18px,6vw,96px) 120px}
+h1,h2,.h{font-family:Sora,sans-serif;font-weight:600;letter-spacing:-.02em}
+header.top{padding:56px 0 28px;max-width:860px}
+header.top h1{font-size:clamp(26px,3.4vw,40px);line-height:1.1}
+header.top p{color:var(--muted);margin-top:10px}
+.sec{display:grid;grid-template-columns:1fr 1.25fr;gap:48px;align-items:center;padding:56px 0;border-top:1px solid var(--line)}
+.sec .info{border-left:3px solid var(--cyan);padding-left:22px}
+.sec .info .n{font:600 13px/1 "Instrument Sans";color:var(--cyan);letter-spacing:.06em;text-transform:uppercase}
+.sec .info h2{font-size:24px;margin:8px 0 6px}
+.sec .info p{color:var(--muted);max-width:44ch}
+.peso{display:inline-block;margin-top:12px;font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--txt)}
+.replay{margin-top:14px;display:inline-flex;gap:8px;align-items:center;background:none;color:var(--txt);border:1px solid #2e4a8a;border-radius:99px;padding:9px 16px;font:500 14px "Instrument Sans";cursor:pointer}
+.replay:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.replay:hover{background:#14234a}}
+
+/* ===== Marco de tableta (igual que la web) ===== */
+.tablet{background:var(--frame);border:1px solid #23396e;border-radius:26px;padding:14px;box-shadow:0 30px 80px -30px #000}
+.screen{background:var(--cream);color:var(--ink);border-radius:18px;padding:28px 30px;position:relative;overflow:hidden;contain:layout paint}
+.screen .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.screen .head .h{color:var(--green);font-size:20px}
+.screen .head .tag{font-size:14px;color:#6b6a62}
+.screen .head .chip{background:var(--green);color:#fff;font-size:13px;padding:3px 12px;border-radius:99px}
+.caption{color:var(--muted);font-size:14px;margin-top:12px}
+
+/* ===== 3 · Franja con íconos que se trazan ===== */
+.franja{display:flex;gap:28px;padding:26px 0;border-block:1px solid var(--line)}
+.franja .it{flex:1 1 0;min-width:0;display:flex;gap:14px;align-items:center;color:var(--muted)}
+.franja b{color:var(--txt);font-weight:600}
+.ico{width:34px;height:34px;flex:none;fill:none;stroke:var(--cyan);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico .d{stroke-dasharray:1;stroke-dashoffset:1}                 /* pathLength=1 en cada trazo */
+.ico .dot{fill:var(--cyan);stroke:none;opacity:0;transform:scale(.6);transform-box:fill-box;transform-origin:center}
+.franja.play .ico .d{transition:stroke-dashoffset 600ms var(--ease);transition-delay:var(--t,0ms);stroke-dashoffset:0}
+.franja.play .ico .dot{transition:opacity 200ms var(--ease),transform 200ms var(--ease);transition-delay:var(--t,0ms);opacity:1;transform:none}
+.franja .it .txt{opacity:0;transform:translateY(6px)}
+.franja.play .it .txt{transition:opacity 500ms var(--ease),transform 500ms var(--ease);transition-delay:var(--t,0ms);opacity:1;transform:none}
+/* wifi: "busca señal" (arcos tenues) y luego conecta de adentro hacia afuera */
+.wifi .arc{opacity:.25}
+.franja.play .wifi .arc{animation:wifiOn 260ms var(--ease) forwards;animation-delay:var(--t)}
+@keyframes wifiOn{to{opacity:1}}
+
+/* ===== 2 · Tablero de Dirección ===== */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.kpi{background:var(--card);border-radius:14px;padding:26px 24px;min-height:150px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 1px 0 #e6dcc4}
+.kpi .v{font:700 38px/1 Sora,sans-serif;color:var(--green);font-variant-numeric:tabular-nums}
+.kpi .v.gold{color:var(--gold)}
+.kpi .l{margin-top:8px;font-size:15px}
+.ring{width:64px;height:64px;flex:none;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}
+.ring .bg{stroke:#ece5d3}
+.ring .fg{stroke:var(--green);stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.tablero .kpi{opacity:0;transform:translateY(12px)}
+.tablero.play .kpi{transition:opacity 600ms var(--ease),transform 600ms var(--ease);transition-delay:var(--t);opacity:1;transform:none}
+.tablero.play .ring .fg{transition:stroke-dashoffset 800ms var(--ease) 260ms;stroke-dashoffset:.14}
+
+/* ===== 1 · Lote 0427 sin señal ===== */
+.steps{position:relative;padding-left:46px}
+.steps .rail,.steps .fill{position:absolute;left:11px;top:6px;bottom:6px;width:3px;border-radius:3px}
+.steps .rail{background:var(--soft)}
+.steps .fill{background:var(--green);transform-origin:top;transform:scaleY(0)}
+.step{position:relative;height:62px;display:flex;align-items:center;gap:10px;font-size:17px}
+.step small{color:#6b6a62;font-size:14px}
+.step .p{position:absolute;left:-42px;width:18px;height:18px;border-radius:50%;background:var(--soft)}
+.step .p::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--green);transform:scale(0)}
+.step.cur .p::after{background:var(--amber)}
+.step .p .halo{position:absolute;inset:-7px;border-radius:50%;background:var(--amber);opacity:0}
+.step.off{color:#a7a395}
+.lote.play .fill{transition:transform 900ms var(--ease);transform:scaleY(.72)}
+.lote.play .step.on .p::after{transition:transform 300ms var(--ease);transition-delay:var(--t);transform:scale(1)}
+.lote.play .step.cur .halo{animation:halo 1400ms var(--ease) 3;animation-delay:900ms}
+@keyframes halo{0%{opacity:.35;transform:scale(.6)}100%{opacity:0;transform:scale(1.25)}}
+.aviso{margin-top:18px;background:var(--green);color:#fff;border-radius:12px;height:58px;position:relative;overflow:hidden;font-size:15px}
+.aviso .msg{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 22px}
+.aviso .msg svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.aviso .bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#9fd3b2;transform-origin:left;transform:scaleX(0)}
+.aviso .m2,.aviso .m3{opacity:0;transform:translateY(10px)}
+.aviso.s2 .m1{transition:opacity 250ms var(--ease),transform 250ms var(--ease);opacity:0;transform:translateY(-10px)}
+.aviso.s2 .m2{transition:opacity 300ms var(--ease),transform 300ms var(--ease);opacity:1;transform:none}
+.aviso.s2 .bar{transition:transform 800ms var(--ease) 150ms;transform:scaleX(1)}
+.aviso.s3 .m2{transition:opacity 250ms var(--ease),transform 250ms var(--ease);opacity:0;transform:translateY(-10px)}
+.aviso.s3 .m3{transition:opacity 300ms var(--ease),transform 300ms var(--ease);opacity:1;transform:none}
+.aviso.s3 .bar{transition:opacity 300ms var(--ease);opacity:0;transform:scaleX(1)}
+.aviso.s3 .m3 .chk{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 400ms var(--ease) 150ms forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* ===== 4 · Revisión: toque en B ===== */
+.rev .sub{font:600 16px/1.2 "Instrument Sans";margin:0 0 18px}
+.rev .tagw{position:relative;display:inline-block;min-width:150px;text-align:right}
+.rev .tagw .t2{position:absolute;right:0;top:0;opacity:0;transform:translateY(6px)}
+.rev.next .tagw .t1{transition:opacity 200ms var(--ease),transform 200ms var(--ease);opacity:0;transform:translateY(-6px)}
+.rev.next .tagw .t2{transition:opacity 300ms var(--ease) 80ms,transform 300ms var(--ease) 80ms;opacity:1;transform:none}
+.slide{position:relative;height:280px}
+.panel{position:absolute;inset:0}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;height:100%}
+.opt{border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;color:#fff}
+.opt.b{background:#386b4b} .opt.d{background:#c5a442} .opt.e{background:#a94f39}
+.opt .k{font:700 46px/1 Sora,sans-serif}
+.opt .ring2{position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 4px #fff;opacity:0}
+.opt .sel{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:#fff;opacity:0;transform:scale(.6);display:flex;align-items:center;justify-content:center}
+.opt .sel svg{width:20px;height:20px;fill:none;stroke:#386b4b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.opt .sel .chk{stroke-dasharray:1;stroke-dashoffset:1}
+.rev.mark .p1 .opt.d,.rev.mark .p1 .opt.e{transition:opacity 250ms var(--ease);opacity:.45}
+.rev.mark .opt.b .ring2{transition:opacity 220ms var(--ease);opacity:1}
+/* dedo */
+.finger{position:absolute;left:0;top:0;width:58px;height:58px;pointer-events:none;opacity:0;z-index:3;transform:translate(var(--fx),var(--fy))}
+.finger .tip{position:absolute;left:8px;top:2px;width:42px;height:42px;border-radius:50%;background:rgba(10,18,41,.22);border:2px solid rgba(255,255,255,.9);box-shadow:0 6px 16px -6px rgba(10,18,41,.6)}
+.finger .ripple{position:absolute;left:8px;top:2px;width:42px;height:42px;border-radius:50%;border:2px solid var(--green);opacity:0}
+.rev.f-in .finger{transition:opacity 300ms var(--ease);opacity:1}
+.rev.f-move .finger{transition:transform 700ms var(--ease),opacity 300ms var(--ease)}
+.rev.press .finger .tip{transition:transform 120ms var(--ease);transform:scale(.86)}
+.rev.press .opt.b{transition:transform 120ms var(--ease);transform:scale(.96)}
+.rev.mark .opt.b{transition:transform 260ms var(--ease);transform:none}
+.rev.mark .opt.b .sel{transition:opacity 220ms var(--ease),transform 300ms var(--ease);opacity:1;transform:none}
+.rev.mark .opt.b .sel .chk{transition:stroke-dashoffset 350ms var(--ease) 80ms;stroke-dashoffset:0}
+.rev.mark .finger .ripple{animation:ripple 500ms var(--ease) forwards}
+@keyframes ripple{0%{opacity:.8;transform:scale(.8)}100%{opacity:0;transform:scale(1.9)}}
+.rev.f-out .finger{transition:opacity 250ms var(--ease);opacity:0}
+.rev .p2{opacity:0;transform:translateX(40px)}
+.rev.next .p1{transition:opacity 300ms var(--ease),transform 400ms var(--ease);opacity:0;transform:translateX(-40px)}
+.rev.next .p2{transition:opacity 400ms var(--ease) 80ms,transform 500ms var(--ease) 80ms;opacity:1;transform:none}
+
+
+/* ===== Celular y tableta ===== */
+@media (max-width:819px){
+  .sec{grid-template-columns:1fr;gap:26px;padding:40px 0}
+  .screen{padding:20px 18px}
+  .kpis{gap:12px}.kpi{min-height:110px;padding:18px}.kpi .v{font-size:30px}.ring{width:48px;height:48px}
+  .opts{gap:12px}.opt .k{font-size:34px}.slide{height:200px}
+  .franja{gap:18px;flex-direction:column}
+}
+
+/* ===== Menos movimiento: todo en su estado final con fundido de 200 ms ===== */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:opacity 200ms linear!important}
+  .ico .d,.ring .fg,.chk{stroke-dashoffset:0!important}
+  .ico .dot,.wifi .arc,.franja .it .txt,.tablero .kpi{opacity:1!important;transform:none!important}
+  .steps .fill{transform:scaleY(.72)!important}
+  .step.on .p::after{transform:none!important}
+  .ring .fg{stroke-dashoffset:.14!important}
+  .finger{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>4 animaciones para la web de OBSI</h1>
+  <p>Demo con las pantallas de la web recreadas y datos de ejemplo. Cada una arranca sola al aparecer en pantalla (una vez) y tiene botón para repetirla.</p>
+</header>
+
+<!-- ============ 3 · FRANJA ============ -->
+<section class="sec" style="grid-template-columns:1fr">
+  <div class="info">
+    <div class="n">Animación 3 · Franja</div>
+    <h2>Íconos que se dibujan solos</h2>
+    <p>El pin, la palomita y el wifi se trazan como a mano, uno tras otro. El wifi primero "busca señal" (arcos tenues) y luego conecta de adentro hacia afuera.</p>
+    <span class="peso">🟢 Ligera</span><br>
+    <button class="replay" data-for="franja">↻ Repetir</button>
+  </div>
+  <div class="franja" id="franja">
+    <div class="it" style="--t:0ms">
+      <svg class="ico" viewBox="0 0 24 24"><path class="d" pathLength="1" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle class="d" pathLength="1" cx="12" cy="9.5" r="2.6" style="--t:260ms"/></svg>
+      <div class="txt"><b>Hecho en Veracruz</b>, cerca de tu negocio</div>
+    </div>
+    <div class="it" style="--t:180ms">
+      <svg class="ico" viewBox="0 0 24 24"><rect class="d" pathLength="1" x="4" y="4" width="16" height="16" rx="2.5" style="--t:180ms"/><path class="d" pathLength="1" d="M8.5 12.3l2.4 2.4 4.8-5" style="--t:480ms"/></svg>
+      <div class="txt"><b>En uso con Gaya Vainilla y Especias</b>, en Gutiérrez Zamora</div>
+    </div>
+    <div class="it" style="--t:360ms">
+      <svg class="ico wifi" viewBox="0 0 24 24">
+        <circle class="dot" cx="12" cy="18.5" r="1.4" style="--t:420ms"/>
+        <path class="arc" d="M8.9 15.2a4.4 4.4 0 0 1 6.2 0" style="--t:560ms"/>
+        <path class="arc" d="M6.1 12.3a8.4 8.4 0 0 1 11.8 0" style="--t:680ms"/>
+        <path class="arc" d="M3.3 9.3a12.4 12.4 0 0 1 17.4 0" style="--t:800ms"/>
+      </svg>
+      <div class="txt"><b>Funciona sin internet</b>, aunque no haya señal</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 · REVISIÓN ============ -->
+<section class="sec">
+  <div class="info">
+    <div class="n">Animación 4 · Una app táctil</div>
+    <h2>Toque en B, D o E</h2>
+    <p>Aparece un dedo, toca B, la tarjeta se hunde, se marca con borde y palomita, las otras se atenúan y la pantalla pasa a la muestra 13. Explica en 2 segundos cómo se captura.</p>
+    <span class="peso">🟡 Media (la más larga de las 4, pero solo transform/opacity)</span><br>
+    <button class="replay" data-for="rev">↻ Repetir</button>
+  </div>
+  <div>
+    <div class="tablet"><div class="screen rev" id="rev">
+      <div class="head"><span class="h">Revisión</span><span class="tag tagw"><span class="t1">Lote 0427, muestra 12</span><span class="t2">Lote 0427, muestra 13</span></span></div>
+      <div class="sub">Estado de la muestra</div>
+      <div class="slide">
+        <div class="panel p1"><div class="opts"><div class="opt b"><span class="k">B</span><div class="ring2"></div><div class="sel"><svg viewBox="0 0 24 24"><path class="chk" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div><div class="opt d"><span class="k">D</span></div><div class="opt e"><span class="k">E</span></div></div></div>
+        <div class="panel p2" aria-hidden="true"><div class="opts"><div class="opt b"><span class="k">B</span></div><div class="opt d"><span class="k">D</span></div><div class="opt e"><span class="k">E</span></div></div></div>
+      </div>
+      <div class="finger" aria-hidden="true"><div class="ripple"></div><div class="tip"></div></div>
+    </div></div>
+    <p class="caption">Pantallas de Gaya Calidad. Datos de ejemplo.</p>
+  </div>
+</section>
+
+<!-- ============ 2 · TABLERO ============ -->
+<section class="sec">
+  <div class="info">
+    <div class="n">Animación 2 · Un tablero para Dirección</div>
+    <h2>Cifras que cuentan</h2>
+    <p>Las tarjetas entran una tras otra, las cifras cuentan desde cero y un anillo se dibuja hasta 86 %. (La pantalla real no tiene dona; el anillo es opcional y se puede quitar.)</p>
+    <span class="peso">🟢 Ligera (contador con un solo rAF)</span><br>
+    <button class="replay" data-for="tablero">↻ Repetir</button>
+  </div>
+  <div>
+    <div class="tablet"><div class="screen tablero" id="tablero">
+      <div class="head"><span class="h">Tablero de Dirección</span><span class="chip">Hoy</span></div>
+      <div class="kpis">
+        <div class="kpi" style="--t:0ms"><div><div class="v"><span class="cnt" data-to="86" aria-hidden="true">86</span>%<span class="sr" style="position:absolute;left:-9999px">86%</span></div><div class="l">Lotes en estado B</div></div>
+          <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" pathLength="1" cx="32" cy="32" r="27"/></svg></div>
+        <div class="kpi" style="--t:80ms"><div><div class="v gold"><span class="cnt" data-to="3">3</span></div><div class="l">Lotes por revisar</div></div></div>
+        <div class="kpi" style="--t:160ms"><div><div class="v"><span class="cnt" data-to="410">410</span></div><div class="l">Revisiones</div></div></div>
+        <div class="kpi" style="--t:240ms"><div><div class="v"><span class="cnt" data-to="30">30</span></div><div class="l">Lotes activos</div></div></div>
+      </div>
+    </div></div>
+    <p class="caption">Pantallas de Gaya Calidad. Datos de ejemplo.</p>
+  </div>
+</section>
+
+<!-- ============ 1 · LOTE 0427 ============ -->
+<section class="sec">
+  <div class="info">
+    <div class="n">Animación 1 · Trazabilidad sin internet</div>
+    <h2>"Sin señal" → "Sincronizado"</h2>
+    <p>Los puntos del lote se llenan uno a uno, "Clasificado" late en dorado, y el aviso pasa de "Sin señal" a "Enviando…" con una barrita, y termina en "Sincronizado ✓".</p>
+    <span class="peso">🟢 Ligera</span><br>
+    <button class="replay" data-for="lote">↻ Repetir</button>
+  </div>
+  <div>
+    <div class="tablet"><div class="screen lote" id="lote">
+      <div class="head"><span class="h">Lote 0427</span><span class="tag">Trazabilidad</span></div>
+      <div class="steps">
+        <div class="rail"></div><div class="fill"></div>
+        <div class="step on" style="--t:150ms"><span class="p"></span>Recepción <small>2 nov</small></div>
+        <div class="step on" style="--t:420ms"><span class="p"></span>Secado <small>12 nov</small></div>
+        <div class="step on cur" style="--t:690ms"><span class="p"><span class="halo"></span></span>Clasificado <small>en curso</small></div>
+        <div class="step off"><span class="p"></span>Empaque</div>
+      </div>
+      <div class="aviso" id="aviso" role="status">
+        <div class="msg m1"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M8.9 15.2a4.4 4.4 0 0 1 6.2 0M6.1 12.3a8.4 8.4 0 0 1 4-2.2M17.9 12.3a8 8 0 0 0-2-1.5M3.3 9.3a12.4 12.4 0 0 1 3.4-2.4M20.7 9.3A12.4 12.4 0 0 0 11 5.9"/></svg>Sin señal: 14 registros guardados en el equipo</div>
+        <div class="msg m2"><svg viewBox="0 0 24 24"><path d="M8.9 15.2a4.4 4.4 0 0 1 6.2 0M6.1 12.3a8.4 8.4 0 0 1 11.8 0M3.3 9.3a12.4 12.4 0 0 1 17.4 0"/></svg>Señal de vuelta: enviando 14 registros…</div>
+        <div class="msg m3"><svg viewBox="0 0 24 24"><path class="chk" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sincronizado: 14 registros enviados</div>
+        <div class="bar"></div>
+      </div>
+    </div></div>
+    <p class="caption">Pantallas de Gaya Calidad. Datos de ejemplo.</p>
+  </div>
+</section>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s);
+  const timers = {};               // un juego de temporizadores por animación (para poder repetir sin choques)
+  const later = (key, ms, fn) => timers[key].push(setTimeout(fn, ms));
+  function reset(el, key, classes) {
+    (timers[key] || []).forEach(clearTimeout); timers[key] = [];
+    el.classList.remove(...classes);
+    void el.offsetWidth;           // reinicia las transiciones
+  }
+
+  /* ---- Contadores: UN solo requestAnimationFrame para todos ---- */
+  const queue = new Set(); let raf = 0;
+  const easeOut = t => 1 - Math.pow(1 - t, 4);   // misma sensación que la curva del sitio
+  function count(el, dur = 800) {
+    const to = +el.dataset.to; el.textContent = '0';
+    queue.add({ el, to, dur, t0: performance.now(), last: 0 });
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    for (const c of queue) {
+      const p = Math.min(1, (now - c.t0) / c.dur), v = Math.round(c.to * easeOut(p));
+      if (v !== c.last) { c.el.textContent = v; c.last = v; }  // escribe solo si cambia
+      if (p === 1) { c.el.textContent = c.to; queue.delete(c); }
+    }
+    raf = queue.size ? requestAnimationFrame(tick) : 0;
+  }
+
+  /* ---- 3 · Franja ---- */
+  function franja() { const el = $('#franja'); reset(el, 'franja', ['play']); el.classList.add('play'); }
+
+  /* ---- 2 · Tablero ---- */
+  function tablero() {
+    const el = $('#tablero'); reset(el, 'tablero', ['play']);
+    el.classList.add('play');
+    if (reduce) return;
+    el.querySelectorAll('.cnt').forEach((c, i) => { c.textContent = '0'; later('tablero', 120 + i * 80, () => count(c)); });
+  }
+
+  /* ---- 1 · Lote sin señal ---- */
+  function lote() {
+    const el = $('#lote'), av = $('#aviso');
+    reset(el, 'lote', ['play']); av.classList.remove('s2', 's3'); void av.offsetWidth;
+    el.classList.add('play');
+    if (reduce) { av.classList.add('s2', 's3'); return; }
+    later('lote', 1700, () => av.classList.add('s2'));        // vuelve la señal
+    later('lote', 2800, () => av.classList.add('s3'));        // sincronizado
+  }
+
+  /* ---- 4 · Revisión: dedo toca B ---- */
+  const REV = ['f-in', 'f-move', 'press', 'mark', 'f-out', 'next'];
+  function rev() {
+    const el = $('#rev'); reset(el, 'rev', REV);
+    if (reduce) { el.classList.add('mark', 'next'); return; }
+    const r = el.getBoundingClientRect(), b = el.querySelector('.p1 .opt.b').getBoundingClientRect();
+    const tx = b.left - r.left + b.width / 2 - 29, ty = b.top - r.top + b.height / 2 - 23;
+    el.style.setProperty('--fx', (r.width * .62) + 'px'); el.style.setProperty('--fy', (r.height * .88) + 'px');
+    el.classList.add('f-in');
+    later('rev', 350, () => { el.classList.add('f-move'); el.style.setProperty('--fx', tx + 'px'); el.style.setProperty('--fy', ty + 'px'); });
+    later('rev', 1100, () => el.classList.add('press'));                         // se hunde (120 ms)
+    later('rev', 1240, () => { el.classList.remove('press'); el.classList.add('mark'); }); // se marca
+    later('rev', 1700, () => el.classList.add('f-out'));
+    later('rev', 2000, () => el.classList.add('next'));                           // siguiente muestra
+  }
+
+  const run = { franja, tablero, lote, rev };
+
+  /* Arranca cada una al aparecer, una sola vez (IntersectionObserver) */
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    io.unobserve(e.target);
+    requestAnimationFrame(() => requestAnimationFrame(() => run[e.target.id]()));  // tras el primer pintado
+  }), { threshold: .45 });
+  Object.keys(run).forEach(id => io.observe(document.getElementById(id)));
+
+  document.querySelectorAll('.replay').forEach(b => b.addEventListener('click', () => run[b.dataset.for]()));
+})();
+</script>
+</body>
+</html>
