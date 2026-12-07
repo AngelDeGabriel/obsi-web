@@ -125,6 +125,20 @@ export function alAparecer(el, fn, opciones = { rootMargin: '0px 0px -10% 0px', 
   io.observe(el);
 }
 
+/**
+ * Avisa fn(visible) cada vez que el elemento entra o sale de la pantalla
+ * (a diferencia de alAparecer, sigue observando). Sirve para trabajar solo
+ * mientras algo está a la vista.
+ * @returns {() => void} función para dejar de observar
+ */
+export function mientrasVisible(el, fn, opciones = { rootMargin: '0px', threshold: 0 }) {
+  const io = new IntersectionObserver((entradas) => {
+    for (const e of entradas) fn(e.isIntersecting, e.target);
+  }, opciones);
+  io.observe(el);
+  return () => io.disconnect();
+}
+
 /* ---------- will-change solo mientras se anima ---------- */
 
 /**

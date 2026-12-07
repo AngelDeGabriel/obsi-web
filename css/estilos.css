@@ -813,6 +813,16 @@ button { font: inherit; color: inherit; }
   .proceso__pasos { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-left: 72px; }
   .paso { position: relative; }
   .paso__num { position: absolute; left: -72px; top: 0; }
+  /* La línea mide todo el alto de la lista; bajo el último número se tapa con el color de la banda. */
+  .paso:last-child::after {
+    content: "";
+    position: absolute;
+    left: -72px;
+    top: 48px;
+    bottom: 0;
+    width: 48px;
+    background: var(--hielo);
+  }
   .paso h3 { margin-top: 10px; }
   .proceso__accion { width: 100%; }
 

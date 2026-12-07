@@ -27,7 +27,7 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
 - El CSS de una animación se escribe siempre bajo `[data-anim~="<nombre>"]`, así sin el atributo
   el contenido queda en su estado final.
 - Utilidades en `js/animaciones/util.js`: `reducedMotion`, `esTactil`, `esCelular`, `modoLite`, `alAparecer(el, fn)`,
-  `enCadaCuadro(fn)` (bucle único de rAF), `alHacerScroll(fn)` (listener único), `trasPrimerPintado`,
+  `mientrasVisible(el, fn)` (sigue observando), `enCadaCuadro(fn)` (bucle único de rAF), `alHacerScroll(fn)` (listener único), `trasPrimerPintado`,
   `preparar` (will-change solo mientras anima), `contar` (count-up).
 - Prohibido: listeners de scroll propios, rAF propios, `will-change` permanente, `backdrop-filter`.
 - Demos aisladas en `demos/<nombre>.html` (usan `css/estilos.css` y el módulo real). `--lentitud` (1, 2, 4)
