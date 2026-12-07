@@ -53,6 +53,10 @@ Probar siempre con servidor local (`python3 servidor.py`: manda Cache-Control: n
    Si se descarta: borrar la rama sin tocar `main`.
 - Pendiente: cuando se conecte Netlify, activar Branch deploys (Site configuration → Build & deploy →
   Branches and deploy contexts → All) y usar `https://anim-<nombre>--<sitio>.netlify.app` en el paso 2.
+- Pendiente: cuando se conecte Netlify, juntar los CSS en el build (hoy son 11 hojas que bloquean el render;
+  Lighthouse estima ~370 ms en móvil). En el repo siguen separados por animación; solo el `command` de
+  `netlify.toml` los concatena en `dist/` en el mismo orden del `<head>` y cambia los `<link>` por uno solo.
+  Repetir Lighthouse móvil y la regresión después.
 
 ## Pruebas y reportes
 - Animaciones 🟢 (ligeras): probar solo 390 y 1280 px, sin CPU lenta, y solo la animación nueva.
