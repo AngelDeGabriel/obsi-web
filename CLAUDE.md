@@ -5,6 +5,8 @@
 Página de OBSI (software a la medida, Veracruz). HTML + CSS + JS sin frameworks ni librerías.
 Contenido: solo lo de `docs/mapa-nueva-pagina-obsi.md`. No inventar cifras, testimonios ni resultados;
 lo que falte va en `<p class="pendiente">Pendiente: …</p>`. Pantallas de Gaya siempre dicen "datos de ejemplo".
+Equipo: por ahora solo iniciales, nombre y puesto. Fotos y una línea personal de cada uno quedan para después
+(no inventarlas; cuando lleguen, van en `.persona__foto` y bajo `.persona__rol`).
 Probar siempre con servidor local (`python3 servidor.py`: manda Cache-Control: no-store), nunca con file://.
 
 ## Marca

@@ -700,7 +700,6 @@ button { font: inherit; color: inherit; }
 }
 .persona h3 { font-size: 20px; }
 .persona__rol { color: var(--niebla); }
-.persona .pendiente { margin-top: 16px; font-size: 14px; }
 
 /* =========================================================
    8. Preguntas (banda clara)
