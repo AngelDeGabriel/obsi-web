@@ -11,8 +11,10 @@
 //     lo pone gaya-sticky) y la tableta está a la vista.
 //   · Celular (o sin sticky): cuando la pantalla entra a la vista por encima
 //     de la barra fija de WhatsApp y ya terminó su "aparecer".
-// Si la pantalla deja de verse a medio camino, salta al final sin transición:
-// al regresar se ve ya terminada.
+// Si la pantalla deja de estar activa a medio camino (otra pantalla de
+// gaya-sticky la reemplaza, o su centro sale de la vista), salta en ese mismo
+// cuadro al estado final, sin dedo, sin paneles encimados y sin transiciones
+// a medias. Al regresar se ve ya terminada.
 // El panel limpio, el dedo y la marca los crea este módulo: sin JS, con menos
 // movimiento o si falla, la pantalla queda como en el HTML.
 
@@ -128,49 +130,73 @@ function prepararPantalla(pantalla) {
   const conSticky = () => !esCelular() && caso?.matches('[data-anim~="gaya-sticky"]') && paso;
 
   if (conSticky()) {
-    // Escritorio: el paso "Una app táctil" manda y la tableta se ve.
+    // Escritorio: corre mientras la pantalla Revisión es la activa (gaya-sticky
+    // la muestra y el centro de la tableta está a la vista).
     const visor = caso.querySelector('.caso__dispositivo');
     const cubierta = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t-media')) || 500;
-    let visorVisible = false;
-    let espera = 0;
+    const enRevision = () => !caso.dataset.gsPantalla || caso.dataset.gsPantalla === '0';
+    let visorActivo = false;
+    let descubierta = enRevision(); // ya no tiene encima otra pantalla a medio fundido
+    let reloj = 0;
     const revisar = () => {
-      const enRevision = !caso.dataset.gsPantalla || caso.dataset.gsPantalla === '0';
-      if (estado === 'espera') {
-        if (visorVisible && enRevision && paso.classList.contains('gs-actual')) arrancar();
-      } else if (estado === 'corriendo') {
-        if (!visorVisible) terminarYa();
-        else if (!enRevision && !espera) {
-          // La tapa la pantalla siguiente con un fundido: termina cuando ya no se ve.
-          espera = setTimeout(() => { espera = 0; terminarYa(); }, cubierta * lento);
-        } else if (enRevision && espera) {
-          clearTimeout(espera);
-          espera = 0;
-        }
+      const activa = enRevision();
+      if (!activa) {
+        clearTimeout(reloj);
+        reloj = 0;
+        descubierta = false;
+      } else if (!descubierta && !reloj) {
+        // Al volver de otra pantalla, esa pantalla se desvanece encima:
+        // arranca cuando ya no la tapa (si la tableta no se veía, fue instantáneo).
+        if (!visorActivo) descubierta = true;
+        else reloj = setTimeout(() => { reloj = 0; descubierta = true; revisar(); }, cubierta * lento);
       }
+      if (estado === 'corriendo' && (!activa || !visorActivo)) return terminarYa();
+      if (estado === 'espera' && activa && descubierta && visorActivo && paso.classList.contains('gs-actual')) arrancar();
     };
     new MutationObserver(revisar).observe(paso, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(revisar).observe(caso, { attributes: true, attributeFilter: ['data-gs-pantalla'] });
-    mientrasVisible(visor, (v) => { visorVisible = v; revisar(); });
+    vigilarCentro(visor, 0, (v) => { visorActivo = v; revisar(); });
     return;
   }
 
-  // Celular: al entrar a la vista (sobre la barra fija), tras su "aparecer".
+  // Celular: arranca cuando la pantalla se vio casi entera sobre la barra fija,
+  // ya terminó su "aparecer" y sigue activa (su centro a la vista). Si al
+  // terminar el "aparecer" ya se fue (scroll rápido), espera a que vuelva.
   const marco = pantalla.closest('.caso__marco');
-  const trasAparecer = (fn) => {
-    if (!marco?.matches('[data-anim~="aparecer"]') || marco.classList.contains('ap-fin')) return fn();
-    const mo = new MutationObserver(() => {
-      if (!marco.classList.contains('ap-fin')) return;
-      mo.disconnect();
-      fn();
-    });
-    mo.observe(marco, { attributes: true, attributeFilter: ['class', 'data-anim'] });
-  };
-  // Casi entera a la vista; si es más alta que el espacio libre, lo que quepa.
+  const aparecerListo = () => !marco?.matches('[data-anim~="aparecer"]') || marco.classList.contains('ap-fin');
   const BARRA = 96;
+  // Casi entera a la vista; si es más alta que el espacio libre, lo que quepa.
   const cabe = (window.innerHeight - BARRA) / (pantalla.offsetHeight || 1);
   const umbral = Math.round(Math.min(0.95, cabe * 0.95) * 100) / 100;
-  alAparecer(pantalla, () => trasAparecer(arrancar), { rootMargin: `0px 0px -${BARRA}px 0px`, threshold: umbral });
-  mientrasVisible(pantalla, (v) => { if (!v) terminarYa(); });
+  let activa = false;
+  let vista = false;
+  const armar = () => alAparecer(pantalla, () => { vista = true; intentar(); }, { rootMargin: `0px 0px -${BARRA}px 0px`, threshold: umbral });
+  const intentar = () => {
+    if (estado !== 'espera' || !vista || !aparecerListo()) return;
+    if (activa) return arrancar();
+    vista = false;
+    armar();
+  };
+  if (marco && !aparecerListo()) {
+    const mo = new MutationObserver(() => { if (aparecerListo()) { mo.disconnect(); intentar(); } });
+    mo.observe(marco, { attributes: true, attributeFilter: ['class', 'data-anim'] });
+  }
+  vigilarCentro(pantalla, BARRA, (v) => {
+    activa = v;
+    if (!v) terminarYa();
+    else intentar();
+  });
+  armar();
+}
+
+// Avisa fn(activo) cuando el centro del elemento entra o sale de la parte
+// visible de la ventana (descontando abajo `barra` px). Con mientrasVisible y
+// un margen de medio elemento: el elemento cruza esa franja solo si su centro
+// está dentro de la ventana.
+function vigilarCentro(el, barra, fn) {
+  const libre = window.innerHeight - barra;
+  const medio = Math.max(0, Math.min(el.offsetHeight / 2, libre / 2 - 1));
+  return mientrasVisible(el, fn, { rootMargin: `-${Math.round(medio)}px 0px -${Math.round(medio + barra)}px 0px`, threshold: 0 });
 }
 
 export function iniciar(pantallas) {
