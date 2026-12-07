@@ -1,5 +1,7 @@
 # OBSI — sitio estático
 
+**Regla 1: responder siempre en español** (mensajes, reportes, commits y comentarios del código).
+
 Página de OBSI (software a la medida, Veracruz). HTML + CSS + JS sin frameworks ni librerías.
 Contenido: solo lo de `docs/mapa-nueva-pagina-obsi.md`. No inventar cifras, testimonios ni resultados;
 lo que falte va en `<p class="pendiente">Pendiente: …</p>`. Pantallas de Gaya siempre dicen "datos de ejemplo".
