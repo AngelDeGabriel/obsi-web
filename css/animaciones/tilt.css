@@ -1,0 +1,12 @@
+/* Equipo · tilt · ligera (transform)
+   contain: layout (sin paint, para no recortar sombras). Solo puntero fino. */
+
+@media (hover: hover) and (pointer: fine) {
+  [data-anim~="tilt"] {
+    contain: layout;
+    transition: transform var(--t-media) var(--ease);   /* regreso a plano */
+  }
+  [data-anim~="tilt"].tl-activa {
+    transition-duration: var(--t-corta);                /* sigue al puntero, suavizado */
+  }
+}

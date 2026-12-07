@@ -674,8 +674,10 @@ button { font: inherit; color: inherit; }
    ========================================================= */
 .equipo__intro { margin-top: 16px; }
 .equipo { row-gap: var(--medianil); margin-top: 48px; }
+/* El marco ocupa la columna (y lleva aparecer); la tarjeta de adentro puede inclinarse. */
+.persona-marco { grid-column: span 4; display: flex; }
 .persona {
-  grid-column: span 4;
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
