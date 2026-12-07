@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/animaciones/proceso.css">
 <link rel="stylesheet" href="css/animaciones/tilt.css">
 <link rel="stylesheet" href="css/animaciones/acordeon.css">
+<link rel="stylesheet" href="css/animaciones/gaya-sticky.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -226,7 +227,7 @@
 
 <!-- 6. CASO GAYA -->
 <section class="banda" id="gaya" aria-labelledby="gaya-titulo">
-  <div class="contenedor reticula caso">
+  <div class="contenedor reticula caso" data-anim="gaya-sticky">
     <div class="caso__texto">
       <h2 id="gaya-titulo">Gaya Calidad</h2>
       <p class="entrada caso__intro">Sistema de calidad e inocuidad para el beneficiado de vainilla, hecho para Gaya Vainilla y Especias, en Gutiérrez Zamora, Veracruz. Hoy está en beta.</p>
@@ -265,31 +266,37 @@
 
     <figure class="caso__visor">
       <div class="dispositivo caso__dispositivo">
-        <div class="gaya caso__pantalla" data-pantalla="0" role="img" aria-label="App táctil de revisión de Gaya Calidad con datos de ejemplo">
-          <div class="gaya__barra-sup"><strong>Revisión</strong><span>Lote 0427, muestra 12</span></div>
-          <p class="gaya__pregunta">Estado de la muestra</p>
-          <div class="gaya-estados">
-            <span class="est est-b">B</span><span class="est est-d">D</span><span class="est est-e">E</span>
+        <div class="caso__marco" data-anim="aparecer">
+          <div class="gaya caso__pantalla" data-pantalla="0" role="img" aria-label="App táctil de revisión de Gaya Calidad con datos de ejemplo">
+            <div class="gaya__barra-sup"><strong>Revisión</strong><span>Lote 0427, muestra 12</span></div>
+            <p class="gaya__pregunta">Estado de la muestra</p>
+            <div class="gaya-estados">
+              <span class="est est-b">B</span><span class="est est-d">D</span><span class="est est-e">E</span>
+            </div>
           </div>
         </div>
-        <div class="gaya caso__pantalla" data-pantalla="1" role="img" aria-label="Tablero de Dirección de Gaya Calidad con datos de ejemplo">
-          <div class="gaya__barra-sup"><strong>Tablero de Dirección</strong><span class="gaya__pastilla">Hoy</span></div>
-          <div class="gaya-modulos">
-            <div><b>86%</b>Lotes en estado B</div>
-            <div class="aviso"><b>3</b>Lotes por revisar</div>
-            <div><b>410</b>Revisiones</div>
-            <div><b>30</b>Lotes activos</div>
+        <div class="caso__marco" data-anim="aparecer">
+          <div class="gaya caso__pantalla" data-pantalla="1" role="img" aria-label="Tablero de Dirección de Gaya Calidad con datos de ejemplo">
+            <div class="gaya__barra-sup"><strong>Tablero de Dirección</strong><span class="gaya__pastilla">Hoy</span></div>
+            <div class="gaya-modulos">
+              <div><b>86%</b>Lotes en estado B</div>
+              <div class="aviso"><b>3</b>Lotes por revisar</div>
+              <div><b>410</b>Revisiones</div>
+              <div><b>30</b>Lotes activos</div>
+            </div>
           </div>
         </div>
-        <div class="gaya caso__pantalla" data-pantalla="2" role="img" aria-label="Historia del lote 0427 en Gaya Calidad con datos de ejemplo">
-          <div class="gaya__barra-sup"><strong>Lote 0427</strong><span>Trazabilidad</span></div>
-          <ol class="gaya-historia">
-            <li>Recepción<span>2 nov</span></li>
-            <li>Secado<span>12 nov</span></li>
-            <li class="ahora">Clasificado<span>en curso</span></li>
-            <li class="futuro">Empaque</li>
-          </ol>
-          <p class="gaya-sin-senal">Sin señal: 14 registros guardados en el equipo</p>
+        <div class="caso__marco" data-anim="aparecer">
+          <div class="gaya caso__pantalla" data-pantalla="2" role="img" aria-label="Historia del lote 0427 en Gaya Calidad con datos de ejemplo">
+            <div class="gaya__barra-sup"><strong>Lote 0427</strong><span>Trazabilidad</span></div>
+            <ol class="gaya-historia">
+              <li>Recepción<span>2 nov</span></li>
+              <li>Secado<span>12 nov</span></li>
+              <li class="ahora">Clasificado<span>en curso</span></li>
+              <li class="futuro">Empaque</li>
+            </ol>
+            <p class="gaya-sin-senal">Sin señal: 14 registros guardados en el equipo</p>
+          </div>
         </div>
       </div>
       <figcaption class="nota">Pantallas de Gaya Calidad. Datos de ejemplo.</figcaption>
