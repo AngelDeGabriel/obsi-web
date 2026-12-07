@@ -1,0 +1,24 @@
+/* Gaya · Tablero de Dirección · ligera (opacity + transform)
+   Las 4 tarjetas entran con fundido y 12 px hacia arriba, 80 ms entre una y
+   otra, después de --tc-espera (lo pone el JS: 200 ms tras el inicio del
+   fundido de la pantalla). Sin conteo ni anillo.
+   La pantalla tiene su propio fundido (gaya-sticky o aparecer): aquí solo se
+   mueven las tarjetas, nunca la pantalla.
+   Solo se oculta con JS y sin "menos movimiento": si no, todo se ve completo. */
+
+[data-anim~="gaya-tablero-cifras"] .gaya-modulos > div:nth-child(2) { --tc-i: 1; }
+[data-anim~="gaya-tablero-cifras"] .gaya-modulos > div:nth-child(3) { --tc-i: 2; }
+[data-anim~="gaya-tablero-cifras"] .gaya-modulos > div:nth-child(4) { --tc-i: 3; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-anim~="gaya-tablero-cifras"]:not(.tc-play) .gaya-modulos > div {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .js [data-anim~="gaya-tablero-cifras"].tc-play .gaya-modulos > div {
+    transition:
+      opacity calc(var(--t-media) * var(--lentitud, 1)) var(--ease),
+      transform calc(var(--t-media) * var(--lentitud, 1)) var(--ease);
+    transition-delay: calc((var(--tc-espera, 0ms) + var(--tc-i, 0) * 80ms) * var(--lentitud, 1));
+  }
+}
