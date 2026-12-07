@@ -1,0 +1,186 @@
+/* Gaya · Toque en B (pantalla Revisión) · media
+   Solo transform y opacity. Excepción anotada: stroke-dashoffset en la
+   palomita (un trazo de 3.6cqi).
+   Todo depende de .rt-preparado (lo pone el JS al armar el panel limpio, el
+   dedo y la marca): sin JS, con menos movimiento o si el módulo falla, la
+   pantalla queda como en el HTML.
+   Tiempos de la demo aprobada, escritos como múltiplos de los tokens:
+   120 = corta×.6 · 220 = corta×1.1 · 250 = corta×1.25 · 260 = corta×1.3 ·
+   300 = corta×1.5 · 350 = corta×1.75 · 400 = corta×2 · 500 = media · 700 = media×1.4 */
+
+[data-anim~="gaya-revision-toque"] {
+  --rt-l: var(--lentitud, 1);
+  --rt-200: calc(var(--t-corta) * var(--rt-l));
+  --rt-120: calc(var(--t-corta) * .6 * var(--rt-l));
+  --rt-220: calc(var(--t-corta) * 1.1 * var(--rt-l));
+  --rt-250: calc(var(--t-corta) * 1.25 * var(--rt-l));
+  --rt-260: calc(var(--t-corta) * 1.3 * var(--rt-l));
+  --rt-300: calc(var(--t-corta) * 1.5 * var(--rt-l));
+  --rt-350: calc(var(--t-corta) * 1.75 * var(--rt-l));
+  --rt-400: calc(var(--t-corta) * 2 * var(--rt-l));
+  --rt-500: calc(var(--t-media) * var(--rt-l));
+  --rt-700: calc(var(--t-media) * 1.4 * var(--rt-l));
+  --rt-80: calc(80ms * var(--rt-l)); /* retraso, igual que el escalonado del sitio */
+}
+
+/* ---------- Armado (mismo aspecto que la pantalla original) ---------- */
+[data-anim~="gaya-revision-toque"].rt-preparado {
+  position: relative;
+  contain: layout paint;
+}
+[data-anim~="gaya-revision-toque"] .rt-carril { flex: 1; display: grid; }
+[data-anim~="gaya-revision-toque"] .rt-carril > .gaya-estados { grid-area: 1 / 1; }
+[data-anim~="gaya-revision-toque"] .rt-actual .est-b { position: relative; }
+
+/* Etiqueta "Lote 0427, muestra 12 → 13" */
+[data-anim~="gaya-revision-toque"] .rt-etiqueta { position: relative; }
+[data-anim~="gaya-revision-toque"] .rt-t1,
+[data-anim~="gaya-revision-toque"] .rt-t2 { display: inline-block; font-size: 1em; white-space: nowrap; }
+[data-anim~="gaya-revision-toque"] .rt-t2 {
+  position: absolute;
+  top: 0;
+  right: 0;
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* Marca de B: borde blanco y palomita */
+[data-anim~="gaya-revision-toque"] .rt-aro {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 .7cqi #fff;
+  opacity: 0;
+}
+[data-anim~="gaya-revision-toque"] .rt-sel {
+  position: absolute;
+  top: 2cqi;
+  right: 2cqi;
+  width: 6cqi;
+  height: 6cqi;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transform: scale(.6);
+}
+[data-anim~="gaya-revision-toque"] .rt-sel svg {
+  width: 3.6cqi;
+  height: 3.6cqi;
+  fill: none;
+  stroke: var(--gaya-verde);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* 1.1 y hueco de 2: sin el puntito del remate redondo antes de trazarse */
+[data-anim~="gaya-revision-toque"] .rt-sel path { stroke-dasharray: 1 2; stroke-dashoffset: 1.1; }
+
+/* Panel limpio, esperando a la derecha */
+[data-anim~="gaya-revision-toque"] .rt-limpio { opacity: 0; transform: translateX(7cqi); }
+
+/* Dedo: círculo semitransparente con onda */
+[data-anim~="gaya-revision-toque"] .rt-dedo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 7.5cqi;
+  height: 7.5cqi;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(var(--rt-x0, 0), var(--rt-y0, 0));
+}
+[data-anim~="gaya-revision-toque"] .rt-yema,
+[data-anim~="gaya-revision-toque"] .rt-onda {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+[data-anim~="gaya-revision-toque"] .rt-yema {
+  background: color-mix(in srgb, var(--noche) 22%, transparent);
+  border: 2px solid rgb(255 255 255 / .9);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--noche) 60%, transparent);
+}
+[data-anim~="gaya-revision-toque"] .rt-onda { border: 2px solid var(--gaya-verde); opacity: 0; }
+
+/* ---------- Secuencia (clases que pone el JS en la pantalla) ---------- */
+/* 1. Aparece el dedo */
+[data-anim~="gaya-revision-toque"].rt-entra .rt-dedo {
+  opacity: 1;
+  transition: opacity var(--rt-300) var(--ease);
+}
+/* 2. Viaja a B */
+[data-anim~="gaya-revision-toque"].rt-viaja .rt-dedo {
+  transform: translate(var(--rt-x1), var(--rt-y1));
+  transition: transform var(--rt-700) var(--ease), opacity var(--rt-300) var(--ease);
+}
+/* 3. Toca: B se hunde */
+[data-anim~="gaya-revision-toque"].rt-toca .rt-yema {
+  transform: scale(.86);
+  transition: transform var(--rt-120) var(--ease);
+}
+[data-anim~="gaya-revision-toque"].rt-toca .rt-actual .est-b {
+  transform: scale(.96);
+  transition: transform var(--rt-120) var(--ease);
+}
+/* 4. Se marca B; D y E se apagan */
+[data-anim~="gaya-revision-toque"].rt-marca .rt-actual .est-b {
+  transform: none;
+  transition: transform var(--rt-260) var(--ease);
+}
+[data-anim~="gaya-revision-toque"].rt-marca .rt-actual .est-d,
+[data-anim~="gaya-revision-toque"].rt-marca .rt-actual .est-e {
+  opacity: .45;
+  transition: opacity var(--rt-250) var(--ease);
+}
+[data-anim~="gaya-revision-toque"].rt-marca .rt-aro {
+  opacity: 1;
+  transition: opacity var(--rt-220) var(--ease);
+}
+[data-anim~="gaya-revision-toque"].rt-marca .rt-sel {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--rt-220) var(--ease), transform var(--rt-300) var(--ease);
+}
+[data-anim~="gaya-revision-toque"].rt-marca .rt-sel path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--rt-350) var(--ease) var(--rt-80);
+}
+[data-anim~="gaya-revision-toque"].rt-marca .rt-onda { animation: rt-onda var(--rt-500) var(--ease) forwards; }
+@keyframes rt-onda {
+  0% { opacity: .8; transform: scale(.8); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+/* 5. El dedo se va */
+[data-anim~="gaya-revision-toque"].rt-suelta .rt-dedo {
+  opacity: 0;
+  transition: opacity var(--rt-250) var(--ease);
+}
+/* 6. Sale el panel marcado, entra uno limpio y la siguiente muestra */
+[data-anim~="gaya-revision-toque"].rt-cambia .rt-actual {
+  opacity: 0;
+  transform: translateX(-7cqi);
+  transition: opacity var(--rt-300) var(--ease), transform var(--rt-400) var(--ease);
+}
+[data-anim~="gaya-revision-toque"].rt-cambia .rt-limpio {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--rt-400) var(--ease) var(--rt-80), transform var(--rt-500) var(--ease) var(--rt-80);
+}
+[data-anim~="gaya-revision-toque"].rt-cambia .rt-t1 {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity var(--rt-200) var(--ease), transform var(--rt-200) var(--ease);
+}
+[data-anim~="gaya-revision-toque"].rt-cambia .rt-t2 {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--rt-300) var(--ease) var(--rt-80), transform var(--rt-300) var(--ease) var(--rt-80);
+}
+/* Terminó: el dedo sale del todo */
+[data-anim~="gaya-revision-toque"].rt-fin .rt-dedo { display: none; }
+
+/* Salto al final cuando la pantalla dejó de verse a medio camino */
+[data-anim~="gaya-revision-toque"].rt-instante * { transition: none !important; animation: none !important; }
