@@ -52,6 +52,12 @@ Probar siempre con servidor local (`python3 -m http.server`), nunca con file://.
 - Pendiente: cuando se conecte Netlify, activar Branch deploys (Site configuration → Build & deploy →
   Branches and deploy contexts → All) y usar `https://anim-<nombre>--<sitio>.netlify.app` en el paso 2.
 
+## Pruebas y reportes
+- Animaciones 🟢 (ligeras): probar solo 390 y 1280 px, sin CPU lenta, y solo la animación nueva.
+- Prueba completa (1280, 768 y 390 px, CPU 4× más lenta, todas las animaciones) solo en las 🟡 y una vez al final.
+- Siempre: sin errores en consola y sin scroll horizontal.
+- Reporte al terminar: máximo 5 líneas (qué hizo, cómo verla, qué no se pudo probar).
+
 ## Si algo se rompe
 - Netlify (inmediato, cuando esté conectado): Deploys → elegir el deploy anterior que funcionaba → **Publish deploy**.
 - Git: `git revert -m 1 <commit-del-merge>` en `main` y push. Crea un commit nuevo que deshace la animación.
