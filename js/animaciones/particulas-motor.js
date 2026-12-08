@@ -19,6 +19,7 @@ const FUNDIDO = 200;         // ms entre figuras con menos movimiento (--t-corta
 const ASENTAR = 500;         // ms: al soltar el scroll, todo llega a la figura (--t-media)
 const ORILLA = .6;           // de cada figura, esta parte va a su orilla (densa y brillante); el resto, al relleno
 const B_RELLENO = .45;       // brillo del relleno (la orilla, 1)
+const ARISTA = .78;          // del cristal, esta parte va a sus aristas (líneas de puntos, como el logo real); el resto, relleno tenue
 
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const suave = (v) => v * v * (3 - 2 * v);
@@ -358,6 +359,8 @@ export function armar(seccion, datos, mas = null) {
   const BL = BOR ? bytes(BOR.LOGO) : null;
   const BM = BOR ? unir(bytes(BOR.MANOS), BORm && bytes(BORm.MANOS)) : null;
   const BC = BOR ? unir(bytes(BOR.CEL), BORm && bytes(BORm.CEL)) : null;
+  // Aristas y caras del isotipo real, en la caja del cristal (4 bytes por punto).
+  const rawA = datos.ARISTAS ? bytes(datos.ARISTAS) : null, dA = rawA && new DataView(rawA.buffer);
 
   // Mano con celular, en tres partes para que el teléfono se lea de un vistazo:
   // el contorno (un rectángulo redondeado calculado, denso y claro), la
@@ -463,6 +466,9 @@ export function armar(seccion, datos, mas = null) {
     const Q_LOGO = n < 10000 ? .44 : .38;
     // con peso en las orillas: isotipo, palabra, manos y la mano del celular
     const tIso = repartidor(iso, BL), tPal = repartidor(palabra, BL), tManos = repartidor(rango(TOTAL_M), BM), tCel = repartidor(manoPts, BC);
+    // cristal con aristas: líneas de puntos sobre las aristas y, de relleno, solo el interior del isotipo
+    const tArista = rawA && repartidor(rango(rawA.length / 4), null);
+    const tIsoDentro = rawA && repartidor(iso.filter((j) => !BL || !esBorde(BL, j)), null);
     const llenar = (a, b) => {
       for (let i = a; i < b; i++) {
         const o = (i % TOTAL) * 7, ex = i >= TOTAL ? .004 : 0;
@@ -485,12 +491,23 @@ export function armar(seccion, datos, mas = null) {
         p.claro[i] = Math.random() < .6 ? 0 : 1; p.u[i] = Math.random();
         p.hal[i] = Math.random() < .25 ? 1 : 0; p.hr[i] = .03 + Math.pow(Math.random(), 2.2) * .5; p.ha[i] = Math.random() * 6.283;
         p.x[i] = -1e4;
-        // cristal: orilla en hielo y destello; relleno en los tonos del isotipo
-        const j = tIso(), ec = tIso.borde && !tIso.repetido ? .003 : .006;
-        cristal.x[i] = dv.getUint16(j * 7, true) / 1000 + (Math.random() - .5) * ec;
-        cristal.y[i] = dv.getUint16(j * 7 + 2, true) / 1000 / .66 + (Math.random() - .5) * ec;
-        cristal.c[i] = tIso.borde ? (Math.random() < .5 ? 0 : 1) : tono(raw[j * 7 + 4], raw[j * 7 + 5], raw[j * 7 + 6]);
-        cristal.b[i] = tIso.borde ? 1 : B_RELLENO;
+        if (tArista && Math.random() < ARISTA) { // cristal: aristas densas y claras (hielo y destello)
+          const k = tArista() * 4, ea = tArista.repetido ? .004 : .0015;
+          cristal.x[i] = dA.getUint16(k, true) / 65535 + (Math.random() - .5) * ea;
+          cristal.y[i] = dA.getUint16(k + 2, true) / 65535 + (Math.random() - .5) * ea;
+          cristal.c[i] = Math.random() < .6 ? 0 : 1; cristal.b[i] = 1;
+        } else if (tArista) { // relleno del cristal: tenue, en los tonos del isotipo
+          const j = tIsoDentro();
+          cristal.x[i] = dv.getUint16(j * 7, true) / 1000 + (Math.random() - .5) * .006;
+          cristal.y[i] = dv.getUint16(j * 7 + 2, true) / 1000 / .66 + (Math.random() - .5) * .006;
+          cristal.c[i] = tono(raw[j * 7 + 4], raw[j * 7 + 5], raw[j * 7 + 6]); cristal.b[i] = .32;
+        } else { // sin aristas en los datos: orilla del isotipo en hielo y destello; relleno en sus tonos
+          const j = tIso(), ec = tIso.borde && !tIso.repetido ? .003 : .006;
+          cristal.x[i] = dv.getUint16(j * 7, true) / 1000 + (Math.random() - .5) * ec;
+          cristal.y[i] = dv.getUint16(j * 7 + 2, true) / 1000 / .66 + (Math.random() - .5) * ec;
+          cristal.c[i] = tIso.borde ? (Math.random() < .5 ? 0 : 1) : tono(raw[j * 7 + 4], raw[j * 7 + 5], raw[j * 7 + 6]);
+          cristal.b[i] = tIso.borde ? 1 : B_RELLENO;
+        }
         const jp = tPal(), ep = tPal.repetido ? 1 : .5;
         palabraF.x[i] = dv.getUint16(jp * 7, true) / 1000 + (Math.random() - .5) * .004 * ep;
         palabraF.y[i] = (dv.getUint16(jp * 7 + 2, true) / 1000 - .66) / .34 + (Math.random() - .5) * .008 * ep;
@@ -589,9 +606,9 @@ export function armar(seccion, datos, mas = null) {
     const arriba3 = (arriba + abajo) / 2 - (la + aire + visM) / 2;
     const manosLogo = parte('manos', W / 2, arriba3 + la + aire + mh * (.5 - MANOS_ARRIBA), mw, mh, 0, .66, { halo: .05, barrido: 1 });
     anclas.push({ tipo: 'escena', top: a.top, alto: a.h, brillo: { cx, cy, r: cr * .95 }, etapas: [
-      [parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
-      [manos, parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
-      [manos, parte('cristal', cx, cy, cr * .8, cr * .88, .66, .76, { inclina: 1 }), parte('anillo', cx, cy, rx * 2.1, rx * 2.1, .76, .8, { inclina: 1 }), orb(0), orb(1), orb(2)],
+      [parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1, halo: .5 })],
+      [manos, parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1, halo: .5 })],
+      [manos, parte('cristal', cx, cy, cr * .8, cr * .88, .66, .76, { inclina: 1, halo: .5 }), parte('anillo', cx, cy, rx * 2.1, rx * 2.1, .76, .8, { inclina: 1 }), orb(0), orb(1), orb(2)],
       // Logo: el mismo cristal nítido de las etapas anteriores donde va el
       // isotipo (arriba, .66 del alto del logo) y la palabra OBSI debajo.
       // El cristal es más grande aquí: más puntos y halo más corto, para que no se vea como nube.
