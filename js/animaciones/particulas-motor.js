@@ -10,7 +10,6 @@ const N_FLOJO = 7000;       // ≤4 núcleos o ≤4 GB (igual que la demo)
 const N_CELULAR = 6000;     // celular, táctil o ahorro de datos (se ve llena y cabe a 60 fps con CPU 4×)
 const NIV = 5;               // niveles de opacidad por color (dibujo por lotes)
 const MANOS_ASP = 4.68;      // ancho / alto de la franja de las manos
-const MANOS_ESC = .7;        // las manos, a 70 %: el cristal, los íconos y OBSI son lo principal
 const MANOS_ARRIBA = .12, MANOS_ABAJO = .92; // dónde empieza y acaba su silueta en el alto de su caja
 const HOJA_CAE = .8;         // s: la hoja se deshace (--t-larga)
 const HOJA_ENCIMA = 1;       // s: lienzo encima del contenido mientras cae la hoja
@@ -358,9 +357,9 @@ export function armar(seccion, datos, mas = null) {
   const rawM = unir(bytes(datos.MANOS), mas && bytes(mas.MANOS)), TOTAL_M = rawM.length / 5, dvM = new DataView(rawM.buffer);
   const rawC = unir(bytes(datos.CEL), mas && bytes(mas.CEL));
   // Orillas (un bit por punto; 7000 puntos = bytes completos, así se pueden unir).
+  // Las manos no llevan: van como en la demo, con su volumen y sombreado por dentro.
   const BOR = datos.BORDES, BORm = mas && mas.BORDES;
   const BL = BOR ? bytes(BOR.LOGO) : null;
-  const BM = BOR ? unir(bytes(BOR.MANOS), BORm && bytes(BORm.MANOS)) : null;
   const BC = BOR ? unir(bytes(BOR.CEL), BORm && bytes(BORm.CEL)) : null;
   // Aristas y caras del isotipo real, en la caja del cristal (4 bytes por punto).
   const rawA = datos.ARISTAS ? bytes(datos.ARISTAS) : null, dA = rawA && new DataView(rawA.buffer);
@@ -442,7 +441,7 @@ export function armar(seccion, datos, mas = null) {
   let senPh = null; // seno de la fase de cada partícula (fijo)
   // Arreglos de las partículas en variables propias (se renuevan en crear):
   // evita buscar P.<campo> dentro de los ciclos de cada cuadro.
-  let pHal, pSp, pPh, pHr, pHa, pClaro, halF;
+  let pHal, pSp, pPh, pHr, pHa, pClaro, halF, halH, pSinProf;
 
   // Crea las partículas en tareas chicas (con 16 000, todo junto pasaba de
   // 80 ms con CPU 4×). Arma todo aparte y lo cambia de golpe al final: el
@@ -455,10 +454,10 @@ export function armar(seccion, datos, mas = null) {
       hx: F(), hy: F(), ph: F(), sp: F(), dl: F(), x: F(), y: F(), f: F(), ox: F(), oy: F(), k: new Uint8Array(n),
     };
     // b: brillo de cada punto en su figura (orilla 1, relleno B_RELLENO)
-    const logo = { x: F(), y: F() }, manos = { x: F(), y: F(), c: new Uint8Array(n), l: F(), b: F() };
+    const logo = { x: F(), y: F() }, manos = { x: F(), y: F(), c: new Uint8Array(n), l: F() };
     const cristal = { x: F(), y: F(), c: new Uint8Array(n), b: F() }, manoCel = { x: F(), y: F(), c: new Uint8Array(n), b: F() };
     const palabraF = { x: F(), y: F(), c: new Uint8Array(n), b: F() }; // la palabra OBSI sola (etapa del logo)
-    const sPh = F(), hF = F(), formas = { logo, cristal, manos, manoCel, palabra: palabraF };
+    const sPh = F(), hF = F(), hH = F(), formas = { logo, cristal, manos, manoCel, palabra: palabraF };
     const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
     const iso = [];
     const palabra = []; // la palabra OBSI (etapa del logo y logo chico de la pantalla del celular)
@@ -470,9 +469,9 @@ export function armar(seccion, datos, mas = null) {
     // Con peso en las orillas: isotipo, palabra, manos y la mano del celular; el
     // cristal con aristas (líneas de puntos y, de relleno, solo el interior del
     // isotipo). Las listas se barajan en su propia tarea (ver pasos).
-    let tIso, tPal, tManos, tCel, tArista, tIsoDentro;
+    let tIso, tPal, tCel, tArista, tIsoDentro;
     const repartir = () => {
-      tIso = repartidor(iso, BL); tPal = repartidor(palabra, BL); tManos = repartidor(rango(TOTAL_M), BM); tCel = repartidor(manoPts, BC);
+      tIso = repartidor(iso, BL); tPal = repartidor(palabra, BL); tCel = repartidor(manoPts, BC);
       tArista = rawA && repartidor(rango(rawA.length / 4), null);
       tIsoDentro = rawA && repartidor(iso.filter((j) => !BL || !esBorde(BL, j)), null);
     };
@@ -482,14 +481,11 @@ export function armar(seccion, datos, mas = null) {
         logo.x[i] = dv.getUint16(o, true) / 1000 + (Math.random() - .5) * ex;
         logo.y[i] = dv.getUint16(o + 2, true) / 1000 + (Math.random() - .5) * ex;
         p.col[i] = tono(raw[o + 4], raw[o + 5], raw[o + 6]);
-        const om = tManos() * 5, em = tManos.repetido ? .0015 : 0, lum = rawM[om + 4] / 255;
+        // manos: los mismos puntos, brillo y colores de la demo (sin reparto de orilla)
+        const om = (i % TOTAL_M) * 5, em = i >= TOTAL_M ? .0015 : 0, lum = rawM[om + 4] / 255;
         manos.x[i] = dvM.getUint16(om, true) / 65535 + (Math.random() - .5) * em;
         manos.y[i] = dvM.getUint16(om + 2, true) / 65535 + (Math.random() - .5) * em * 5;
-        // orilla en luces (blanco y azul claro); relleno en medios tonos y sombras.
-        // Más tenues que las demás figuras, y los antebrazos se apagan hacia los extremos.
-        manos.c[i] = tManos.borde ? (lum > .55 ? 0 : 1) : lum > .8 ? 1 : 2;
-        const finBrazo = suave(Math.min(1, Math.min(manos.x[i], 1 - manos.x[i]) / .2));
-        manos.b[i] = (tManos.borde ? .78 : .4) * finBrazo;
+        manos.c[i] = lum > .8 ? 0 : lum > .6 ? 1 : 2; // luces blancas, medios tonos azul claro, sombras azul
         manos.l[i] = lum;
         p.z[i] = Math.random(); // profundidad: 0 lejos, 1 cerca
         p.hx[i] = Math.random() < .65 ? .5 + g() * .34 : Math.random();
@@ -542,9 +538,11 @@ export function armar(seccion, datos, mas = null) {
           manoCel.b[i] = tCel.borde ? .78 : B_RELLENO;
         }
         sPh[i] = Math.sin(p.ph[i]);
-        // cuánto brilla en una forma: las del halo, menos; y las del frente (z cerca de 1), más
-        hF[i] = (p.hal[i] ? .55 - p.hr[i] * .5 : 1) * (.6 + .4 * p.z[i]);
-        p.tz[i] = tamProf(p.z[i]); // y son más grandes
+        // cuánto brilla en una forma: las del halo, menos (hH); y, salvo en las
+        // manos, las del frente (z cerca de 1) más (hF) y más grandes (tz)
+        hH[i] = p.hal[i] ? .55 - p.hr[i] * .5 : 1;
+        hF[i] = hH[i] * (.6 + .4 * p.z[i]);
+        p.tz[i] = tamProf(p.z[i]);
       }
     };
     const TROZO = 2000;
@@ -553,7 +551,7 @@ export function armar(seccion, datos, mas = null) {
     pasos.push(() => { formas.anillo = anillo(n); }, () => { formas.hoja = hoja(n); });
     for (const k in datos.ICONOS) pasos.push(() => { formas[k] = icono(datos.ICONOS[k], n, BOR && BOR.ICONOS[k]); });
     pasos.push(() => { // el cambio, de golpe
-      N = n; P = p; FORMAS = formas; senPh = sPh; halF = hF;
+      N = n; P = p; FORMAS = formas; senPh = sPh; halF = hF; halH = hH; pSinProf = new Uint8Array(n);
       ({ hal: pHal, sp: pSp, ph: pPh, hr: pHr, ha: pHa, claro: pClaro } = P);
       DA = nuevosDestinos(); DB = nuevosDestinos(); SI = new Float32Array(N);
       figuras.length = 0;
@@ -592,7 +590,7 @@ export function armar(seccion, datos, mas = null) {
     // 2) La escena: cristal → manos → anillos → logo → mano con celular.
     const a = abs(seccion), m = movil;
     const cr = m ? Math.min(W * .34, H * .2) : H * .22;
-    const mw = (m ? W * 1.8 : Math.min(W * 1.02, H * 1.9)) * MANOS_ESC, mh = mw / MANOS_ASP;
+    const mw = m ? W * 1.8 : Math.min(W * 1.02, H * 1.9), mh = mw / MANOS_ASP;
     // Centro vertical: cristal y manos quedan a la mitad del espacio libre,
     // entre las frases de arriba y el borde de abajo (o la barra de WhatsApp
     // en celular). Del centro (cy) a la mitad de la figura hay (cr·.12 + mh·.5) / 2.
@@ -610,8 +608,10 @@ export function armar(seccion, datos, mas = null) {
     const orb = (k) => parte(['app', 'web', 'engrane'][k], cx, cy, ic, ic, .8 + k * .0667, .8 + (k + 1) * .0667, { orb: { k, rx, ry, cx, cy }, inclina: 1 });
     // Logo: cristal y OBSI arriba y las manos abajo, con aire entre la palabra y
     // las puntas de los dedos (nunca se enciman); todo junto, a la mitad del espacio libre.
-    const aire = H * .06, visM = mh * (MANOS_ABAJO - MANOS_ARRIBA);
-    const la = Math.min(m ? H * .3 : H * .38, (abajo - arriba) * .94 - aire - visM);
+    // En esta etapa las manos giran un poco desde el antebrazo (pEsc) y las palmas
+    // bajan cerca de 3 % del ancho: también tiene que caber, sin cortarse abajo.
+    const aire = H * .06, visM = mh * (MANOS_ABAJO - MANOS_ARRIBA) + mw * .03;
+    const la = Math.min(m ? H * .3 : H * .38, (abajo - arriba) * .96 - aire - visM);
     const arriba3 = (arriba + abajo) / 2 - (la + aire + visM) / 2;
     const manosLogo = parte('manos', W / 2, arriba3 + la + aire + mh * (.5 - MANOS_ARRIBA), mw, mh, 0, .66, { halo: .05, barrido: 1 });
     anclas.push({ tipo: 'escena', top: a.top, alto: a.h, brillo: { cx, cy, r: cr * .95 }, etapas: [
@@ -721,7 +721,7 @@ export function armar(seccion, datos, mas = null) {
   // Destinos de una composición, parte por parte: cada ciclo recorre solo las
   // partículas de esa parte, con los datos del cuadro ya en variables locales.
   // Escribe en D: x, y, color (-1 = su color del logo), luz (barrido o destello)
-  // y brillo (orilla o relleno).
+  // y brillo (orilla o relleno; -1 en las manos: brillo 1 sin profundidad, como en la demo).
   // modo 0: todas; 1: las que aún no llegan a la otra figura (SI < 1);
   // 2: las que ya salieron hacia esta figura (SI > 0).
   function destinos(comp, plan, D, modo) {
@@ -763,7 +763,7 @@ export function armar(seccion, datos, mas = null) {
         let luz = 0;
         if (hayBarr) { const dd = (sx + syy * .35) - barr; if (dd > -.05 && dd < .02) luz = 1; }
         if (QC && sen(tDest + pPh[i] * 37) > .985) luz = 1;
-        dx_[i] = x; dy_[i] = y; dl[i] = luz; db[i] = QB ? QB[i] : 1;
+        dx_[i] = x; dy_[i] = y; dl[i] = luz; db[i] = QB ? QB[i] : tipo === 1 ? -1 : 1; // -1: manos, sin profundidad
         dc[i] = tipo === 2 ? 2 + pClaro[i] : logo ? -1 : QC ? QC[i] : pClaro[i];
       }
     }
@@ -959,7 +959,9 @@ export function armar(seccion, datos, mas = null) {
       }
       // nivel de opacidad: de la nube (0) a la forma (NIV - 1)
       const c = luzX && fx > .5 ? 0 : color >= 0 && fx > .3 ? color : pcol[i];
-      const nivel = (fx * halF[i] * bri * NIV) | 0, yv = py[i] + poy[i];
+      const sinProf = bri < 0; // manos: sin el brillo ni el tamaño de la profundidad
+      const nivel = (fx * (sinProf ? -bri * halH[i] : bri * halF[i]) * NIV) | 0, yv = py[i] + poy[i];
+      pSinProf[i] = sinProf ? 1 : 0;
       const key = yv < -4 || yv > yMax ? NK : luzX && fx > .5 ? NIV - 1 : c * NIV + (nivel < NIV - 1 ? nivel : NIV - 1);
       pk[i] = key;
       cuenta[key + 1]++;
@@ -985,7 +987,7 @@ export function armar(seccion, datos, mas = null) {
       const key = pk[i];
       if (key === NK) continue;
       const j = inicio[key]++;
-      ordX[j] = px[i] + pox[i]; ordY[j] = py[i] + poy[i]; ordK[j] = key; ordS[j] = TAM_CLAVE[key] * tz[i];
+      ordX[j] = px[i] + pox[i]; ordY[j] = py[i] + poy[i]; ordK[j] = key; ordS[j] = pSinProf[i] ? TAM_CLAVE[key] : TAM_CLAVE[key] * tz[i];
     }
     for (let l = 0; l < NIV; l++) alfasNube[l] = aNube + (aLogo - aNube) * l / (NIV - 1);
     pintor.puntos(ordX, ordY, ordK, ordS, cuenta, cuenta[NK], alfasNube, 0);
@@ -1011,7 +1013,7 @@ export function armar(seccion, datos, mas = null) {
     // clave = color × nivel; el nivel sale del brillo (orilla o relleno), como con movimiento
     for (let i = 0; i < N; i++) {
       if (idx[i] < 0) continue;
-      const c = DA.c[i] < 0 ? P.col[i] : DA.c[i], l = Math.min(NIV - 1, (halF[i] * DA.b[i] * NIV) | 0);
+      const b = DA.b[i], c = DA.c[i] < 0 ? P.col[i] : DA.c[i], l = Math.min(NIV - 1, ((b < 0 ? -b * halH[i] : b * halF[i]) * NIV) | 0);
       porClave[c * NIV + l].push(i);
     }
     // ya ordenadas por clave, como las pide el pintor
@@ -1021,7 +1023,7 @@ export function armar(seccion, datos, mas = null) {
     porClave.forEach((lista, key) => {
       lim[key] = j;
       const tl = tamNivel(key % NIV);
-      for (const i of lista) { X[j] = DA.x[i]; Y[j] = DA.y[i]; K[j] = key; S[j] = tl * P.tz[i]; j++; }
+      for (const i of lista) { X[j] = DA.x[i]; Y[j] = DA.y[i]; K[j] = key; S[j] = DA.b[i] < 0 ? tl : tl * P.tz[i]; j++; }
     });
     lim[NK] = j;
     figuras[e] = { X, Y, K, S, lim, n };
