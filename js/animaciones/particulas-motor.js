@@ -305,6 +305,49 @@ export function armar(seccion, datos, mas = null) {
   const unir = (a, b) => { if (!b) return a; const u = new Uint8Array(a.length + b.length); u.set(a); u.set(b, a.length); return u; };
   const rawM = unir(bytes(datos.MANOS), mas && bytes(mas.MANOS)), TOTAL_M = rawM.length / 5, dvM = new DataView(rawM.buffer);
   const rawC = unir(bytes(datos.CEL), mas && bytes(mas.CEL));
+
+  // Mano con celular, en tres partes para que el teléfono se lea de un vistazo:
+  // el contorno (un rectángulo redondeado calculado, denso y claro), la
+  // pantalla casi vacía con el logo OBSI chico y la mano (sus propios puntos,
+  // un tono más tenue). El antebrazo se desvanece antes de los bordes de la
+  // imagen, así no se ve cortado. Medidas en la caja de la figura: x de 0 a 1
+  // (ancho) e y de 0 a 1 (alto); el ancho es CEL_ASP del alto.
+  const CEL_ASP = .642, TEL = { x0: .178, x1: .652, y0: .05, y1: .676, r: .034 };
+  const enTel = (x, y, m) => x > TEL.x0 - m / CEL_ASP && x < TEL.x1 + m / CEL_ASP && y > TEL.y0 - m && y < TEL.y1 + m;
+  const dC = new DataView(rawC.buffer), manoPts = [];
+  for (let j = 0; j < rawC.length / 5; j++) {
+    const x = dC.getUint16(j * 5, true) / 65535, y = dC.getUint16(j * 5 + 2, true) / 65535;
+    if (enTel(x, y, .012)) continue; // los puntos del teléfono se dibujan aparte
+    const queda = Math.min(1, (1 - y) / .2, (1 - x) / .14); // el antebrazo se apaga hacia los bordes
+    if (Math.random() < queda) manoPts.push(j);
+  }
+  // Centro de la figura (para centrarla en la pantalla): caja de mano + teléfono.
+  const celCaja = (() => {
+    const xs = [], ys = [];
+    for (const j of manoPts) { xs.push(dC.getUint16(j * 5, true) / 65535); ys.push(dC.getUint16(j * 5 + 2, true) / 65535); }
+    const q = (v, k) => v.sort((a, b) => a - b)[Math.floor((v.length - 1) * k)];
+    const x0 = Math.min(TEL.x0, q(xs, .01)), x1 = Math.max(TEL.x1, q(xs, .99));
+    const y0 = Math.min(TEL.y0, q(ys, .005)), y1 = Math.max(TEL.y1, q(ys, .995));
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, alto: y1 - y0 };
+  })();
+  // Un punto al azar sobre el contorno del teléfono (en unidades del alto).
+  const contorno = (() => {
+    const X0 = TEL.x0 * CEL_ASP, X1 = TEL.x1 * CEL_ASP, r = TEL.r, lw = X1 - X0 - 2 * r, lh = TEL.y1 - TEL.y0 - 2 * r, arco = Math.PI * r / 2;
+    const L = 2 * lw + 2 * lh + 4 * arco;
+    const esquinas = [[X1 - r, TEL.y0 + r, -Math.PI / 2], [X1 - r, TEL.y1 - r, 0], [X0 + r, TEL.y1 - r, Math.PI / 2], [X0 + r, TEL.y0 + r, Math.PI]];
+    const tramos = [[X0 + r, TEL.y0, 1, 0, lw], [X1, TEL.y0 + r, 0, 1, lh], [X1 - r, TEL.y1, -1, 0, lw], [X0, TEL.y1 - r, 0, -1, lh]];
+    return (out) => {
+      let d = Math.random() * L;
+      for (let k = 0; k < 4; k++) {
+        const [x, y, dx, dy, largo] = tramos[k];
+        if (d < largo) { out[0] = x + dx * d; out[1] = y + dy * d; break; }
+        d -= largo;
+        if (d < arco) { const [ex, ey, a0] = esquinas[k], a = a0 + d / r; out[0] = ex + Math.cos(a) * r; out[1] = ey + Math.sin(a) * r; break; }
+        d -= arco;
+      }
+      out[0] = out[0] / CEL_ASP + (Math.random() - .5) * .006 / CEL_ASP; out[1] += (Math.random() - .5) * .006;
+    };
+  })();
   const tono = (r, g, b) => (r > 200 && g > 200 ? 0 : g > 170 ? 1 : r < 60 ? 3 : 2);
 
   // ---------- Lienzo ----------
@@ -357,8 +400,13 @@ export function armar(seccion, datos, mas = null) {
     const sPh = F(), hF = F(), formas = { logo, cristal, manos, manoCel };
     const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
     const iso = [];
-    for (let j = 0; j < TOTAL; j++) if (dv.getUint16(j * 7 + 2, true) / 1000 < .66) iso.push(j); // cristal: solo el isotipo
-    const T = rawC.length / 5, dC = new DataView(rawC.buffer);
+    const palabra = []; // la palabra OBSI (para el logo chico de la pantalla del celular)
+    for (let j = 0; j < TOTAL; j++) (dv.getUint16(j * 7 + 2, true) / 1000 < .66 ? iso : palabra).push(j); // cristal: solo el isotipo
+    const punto = [0, 0];
+    // Mano con celular: contorno hasta .3, logo hasta Q_LOGO, puntos sueltos hasta Q_LOGO + .01;
+    // con pocas partículas (celular) el logo se lleva una parte mayor para que se lea.
+    const Q_LOGO = n < 10000 ? .44 : .38;
+    let iMano = 0;
     const llenar = (a, b) => {
       for (let i = a; i < b; i++) {
         const o = (i % TOTAL) * 7, ex = i >= TOTAL ? .004 : 0;
@@ -380,10 +428,27 @@ export function armar(seccion, datos, mas = null) {
         const j = iso[(Math.random() * iso.length) | 0];
         cristal.x[i] = dv.getUint16(j * 7, true) / 1000 + (Math.random() - .5) * .006;
         cristal.y[i] = dv.getUint16(j * 7 + 2, true) / 1000 / .66 + (Math.random() - .5) * .006;
-        const k = (i % T) * 5, e = i >= T ? .004 : 0, l = rawC[k + 4] / 255;
-        manoCel.x[i] = dC.getUint16(k, true) / 65535 + (Math.random() - .5) * e;
-        manoCel.y[i] = dC.getUint16(k + 2, true) / 65535 + (Math.random() - .5) * e;
-        manoCel.c[i] = l > .8 ? 0 : l > .58 ? 1 : 2;
+        // Mano con celular: las del halo, siempre en la mano (así contorno y pantalla quedan nítidos).
+        const parteCel = p.hal[i] ? 1 : Math.random();
+        if (parteCel < .3) { // contorno del teléfono: denso y claro
+          contorno(punto);
+          manoCel.x[i] = punto[0]; manoCel.y[i] = punto[1]; manoCel.c[i] = 0;
+        } else if (parteCel < Q_LOGO) { // logo OBSI chico, centrado en la pantalla (más puntos en la palabra, para que se lea)
+          const de = Math.random() < .7 ? palabra : iso, q = de[(Math.random() * de.length) | 0], lh = .3, lw = lh * 493 / 702 / CEL_ASP;
+          manoCel.x[i] = (TEL.x0 + TEL.x1) / 2 + (dv.getUint16(q * 7, true) / 1000 - .5) * lw;
+          manoCel.y[i] = (TEL.y0 + TEL.y1) / 2 + (dv.getUint16(q * 7 + 2, true) / 1000 - .5) * lh;
+          manoCel.c[i] = tono(raw[q * 7 + 4], raw[q * 7 + 5], raw[q * 7 + 6]);
+        } else if (parteCel < Q_LOGO + .01) { // unos pocos puntos sueltos en la pantalla
+          manoCel.x[i] = TEL.x0 + .03 / CEL_ASP + Math.random() * (TEL.x1 - TEL.x0 - .06 / CEL_ASP);
+          manoCel.y[i] = TEL.y0 + .03 + Math.random() * (TEL.y1 - TEL.y0 - .06);
+          manoCel.c[i] = 3;
+        } else { // la mano: un tono más tenue que antes
+          const k = manoPts[iMano % manoPts.length] * 5, e = iMano >= manoPts.length ? .004 : 0, l = rawC[k + 4] / 255;
+          iMano++;
+          manoCel.x[i] = dC.getUint16(k, true) / 65535 + (Math.random() - .5) * e;
+          manoCel.y[i] = dC.getUint16(k + 2, true) / 65535 + (Math.random() - .5) * e;
+          manoCel.c[i] = l > .8 ? 1 : l > .58 ? 2 : 3;
+        }
         sPh[i] = Math.sin(p.ph[i]);
         hF[i] = p.hal[i] ? .55 - p.hr[i] * .5 : 1; // cuánto brilla en una forma (las del halo, menos)
       }
@@ -442,6 +507,9 @@ export function armar(seccion, datos, mas = null) {
     const rb = barra && getComputedStyle(barra).display !== 'none' ? barra.getBoundingClientRect() : null;
     const abajo = rb && rb.height ? rb.top : H;
     const cx = W * .5, cy = (arriba + abajo) / 2 - (cr * .12 + mh * .5) / 2;
+    // Mano con celular: entera en el espacio libre (con aire) y centrada; su
+    // alto visible es celCaja.alto de la caja.
+    const celAl = Math.min((abajo - arriba) * .9 / celCaja.alto, W * .92 / CEL_ASP);
     const yDedos = cy + cr * .62 + mh * .16; // las puntas de los dedos quedan bajo el cristal
     const manos = parte('manos', W / 2, yDedos - mh * .16, mw, mh, 0, .66, { halo: .05, barrido: 1 });
     const ic = m ? W * .17 : Math.min(W * .085, H * .15), rx = m ? W * .4 : W * .24, ry = rx * .26;
@@ -454,7 +522,7 @@ export function armar(seccion, datos, mas = null) {
       [manos, parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
       [manos, parte('cristal', cx, cy, cr * .8, cr * .88, .66, .76, { inclina: 1 }), parte('anillo', cx, cy, rx * 2.1, rx * 2.1, .76, .8, { inclina: 1 }), orb(0), orb(1), orb(2)],
       [manosLogo, parte('logo', cx, cy - la * .14, la * 493 / 702, la, .66, 1, { inclina: 1 })],
-      [parte('manoCel', W * (m ? .5 : .62), (arriba + abajo) / 2, H * (m ? .55 : .74) * .642, H * (m ? .55 : .74), 0, .8, { halo: .1, barrido: 1 })],
+      [parte('manoCel', W / 2 + (.5 - celCaja.cx) * celAl * CEL_ASP, (arriba + abajo) / 2 + (.5 - celCaja.cy) * celAl, celAl * CEL_ASP, celAl, 0, .8, { halo: .1, barrido: 1 })],
     ] });
     // 3) Fin de la zona con nube: el final de Servicios.
     const serv = document.getElementById('servicios');
