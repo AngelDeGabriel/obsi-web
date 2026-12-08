@@ -432,8 +432,16 @@ export function armar(seccion, datos, mas = null) {
     }
     // 2) La escena: cristal → manos → anillos → logo → mano con celular.
     const a = abs(seccion), m = movil;
-    const cx = W * .5, cy = H * (m ? .44 : .42), cr = m ? Math.min(W * .34, H * .2) : H * .22;
+    const cr = m ? Math.min(W * .34, H * .2) : H * .22;
     const mw = m ? W * 1.8 : Math.min(W * 1.02, H * 1.9), mh = mw / MANOS_ASP;
+    // Centro vertical: cristal y manos quedan a la mitad del espacio libre,
+    // entre las frases de arriba y el borde de abajo (o la barra de WhatsApp
+    // en celular). Del centro (cy) a la mitad de la figura hay (cr·.12 + mh·.5) / 2.
+    const textos = seccion.querySelector('.escena-manos__textos'), barra = document.querySelector('.barra-movil');
+    const arriba = textos ? textos.offsetTop + textos.offsetHeight : H * .2;
+    const rb = barra && getComputedStyle(barra).display !== 'none' ? barra.getBoundingClientRect() : null;
+    const abajo = rb && rb.height ? rb.top : H;
+    const cx = W * .5, cy = (arriba + abajo) / 2 - (cr * .12 + mh * .5) / 2;
     const yDedos = cy + cr * .62 + mh * .16; // las puntas de los dedos quedan bajo el cristal
     const manos = parte('manos', W / 2, yDedos - mh * .16, mw, mh, 0, .66, { halo: .05, barrido: 1 });
     const ic = m ? W * .17 : Math.min(W * .085, H * .15), rx = m ? W * .4 : W * .24, ry = rx * .26;
@@ -446,7 +454,7 @@ export function armar(seccion, datos, mas = null) {
       [manos, parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
       [manos, parte('cristal', cx, cy, cr * .8, cr * .88, .66, .76, { inclina: 1 }), parte('anillo', cx, cy, rx * 2.1, rx * 2.1, .76, .8, { inclina: 1 }), orb(0), orb(1), orb(2)],
       [manosLogo, parte('logo', cx, cy - la * .14, la * 493 / 702, la, .66, 1, { inclina: 1 })],
-      [parte('manoCel', W * (m ? .5 : .62), H * (m ? .6 : .56), H * (m ? .55 : .74) * .642, H * (m ? .55 : .74), 0, .8, { halo: .1, barrido: 1 })],
+      [parte('manoCel', W * (m ? .5 : .62), (arriba + abajo) / 2, H * (m ? .55 : .74) * .642, H * (m ? .55 : .74), 0, .8, { halo: .1, barrido: 1 })],
     ] });
     // 3) Fin de la zona con nube: el final de Servicios.
     const serv = document.getElementById('servicios');
