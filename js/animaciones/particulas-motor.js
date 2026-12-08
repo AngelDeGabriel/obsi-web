@@ -19,6 +19,7 @@ const FUNDIDO = 200;         // ms entre figuras con menos movimiento (--t-corta
 const ASENTAR = 500;         // ms: al soltar el scroll, todo llega a la figura (--t-media)
 const ORILLA = .6;           // de cada figura, esta parte va a su orilla (densa y brillante); el resto, al relleno
 const B_RELLENO = .45;       // brillo del relleno (la orilla, 1)
+const RESPIRA = .015;        // en reposo, cada figura respira: ±1.5 % de escala y un pulso suave de brillo
 const ARISTA = .78;          // del cristal, esta parte va a sus aristas (líneas de puntos, como el logo real); el resto, relleno tenue
 
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -125,18 +126,21 @@ export function cuantas() {
 }
 
 // ---------- Pintores: WebGL (un solo dibujo por cuadro) o 2D de respaldo ----------
-// Los dos pintan lo mismo: cuadritos de 1 a 1.6 px con el borde suavizado
+// Los dos pintan lo mismo: cuadritos de .75 a 2 px con el borde suavizado
 // según cuánto cubren de cada pixel (como rect() en 2D), por color y nivel de
 // opacidad, en el mismo orden. WebGL le quita al hilo principal el costo de
 // armar y rellenar miles de rect() en cada cuadro; si no hay WebGL (o se
 // pierde el contexto y no vuelve), se usa el 2D de siempre: un trazo por
 // color y nivel.
 //   tam(W, H, DPR) · limpiar() · brillo(x, y, r, alfa)
-//   puntos(X, Y, K, cuenta, n, alfas, dy): X, Y, K ya ordenados por clave
-//   (color × NIV + nivel); cuenta[k]..cuenta[k + 1] son los de la clave k;
-//   alfas[nivel] es la opacidad de cada nivel; dy mueve todo en vertical.
+//   puntos(X, Y, K, S, cuenta, n, alfas, dy): X, Y, K ya ordenados por clave
+//   (color × NIV + nivel); S, el lado de cada cuadrito (profundidad);
+//   cuenta[k]..cuenta[k + 1] son los de la clave k; alfas[nivel] es la
+//   opacidad de cada nivel; dy mueve todo en vertical.
 const RGB = PALETA.map((h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255));
+// Lado del cuadrito: crece con el nivel y con la profundidad (los del frente, más grandes).
 const tamNivel = (l) => 1 + l * .15;
+const tamProf = (z) => .75 + z * .5;
 
 // El halo de luz detrás del cristal: un degradado radial (alfa = 1).
 function degradado(c, x, y, r, alfa) {
@@ -162,16 +166,15 @@ function pintor2D(cv) {
       ctx.fillStyle = degradado(ctx, x, y, r, alfa);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     },
-    puntos(X, Y, K, cuenta, n, alfas, dy) {
+    puntos(X, Y, K, S, cuenta, n, alfas, dy) {
       const yMin = -4 - dy, yMax = H + 4 - dy;
       for (let key = 0; key < PALETA.length * NIV; key++) {
         const a0 = cuenta[key], a1 = cuenta[key + 1], l = key % NIV;
         if (a0 === a1 || alfas[l] < .01) continue;
-        const sz = tamNivel(l);
         ctx.globalAlpha = alfas[l];
         ctx.fillStyle = PALETA[(key / NIV) | 0];
         ctx.beginPath();
-        for (let j = a0; j < a1; j++) { const y = Y[j]; if (y > yMin && y < yMax) ctx.rect(X[j], y + dy, sz, sz); }
+        for (let j = a0; j < a1; j++) { const y = Y[j]; if (y > yMin && y < yMax) { const sz = S[j]; ctx.rect(X[j], y + dy, sz, sz); } }
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -183,14 +186,14 @@ function pintor2D(cv) {
 // fragmento calcula qué parte del pixel cubre el cuadrito (en pixeles reales)
 // y pinta con esa opacidad: el mismo suavizado de borde que rect() en 2D.
 const VS_PUNTOS = `
-attribute float aX; attribute float aY; attribute float aK;
+attribute float aX; attribute float aY; attribute float aK; attribute float aS;
 uniform vec2 uDev; uniform float uDpr; uniform float uDy;
 uniform vec3 uCol[${PALETA.length}]; uniform float uAlfa[${NIV}];
 varying vec4 vCaja; varying vec4 vCol;
 void main() {
   float c = floor((aK + .5) / ${NIV}.);
   float l = aK - c * ${NIV}.;
-  float sz = 1. + l * .15;
+  float sz = aS;
   vec2 p0 = vec2(aX, aY + uDy) * uDpr, p1 = p0 + sz * uDpr;
   vCaja = vec4(p0.x, uDev.y - p1.y, p1.x, uDev.y - p0.y);
   vec2 cen = (p0 + p1) * .5;
@@ -229,7 +232,7 @@ function pintorGL(cv) {
   // estado: 0 compilando, 1 listo, -1 falló. Los shaders se compilan en la GPU
   // mientras sigue el armado; el resultado se mira justo antes del primer
   // dibujo (preguntarlo antes bloquearía el hilo principal).
-  let pp, pb, u = {}, bX, bY, bK, bQ, tex, texClave = '', cap = 0, W = 1, H = 1, DPR = 1, perdido = false, estado = 0;
+  let pp, pb, u = {}, bX, bY, bK, bS, bQ, tex, texClave = '', cap = 0, W = 1, H = 1, DPR = 1, perdido = false, estado = 0;
   const compilar = (vs, fs, attrs) => {
     const p = gl.createProgram();
     for (const [tipo, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -241,7 +244,7 @@ function pintorGL(cv) {
     return p;
   };
   function empezar() {
-    pp = compilar(VS_PUNTOS, FS_PUNTOS, ['aX', 'aY', 'aK']);
+    pp = compilar(VS_PUNTOS, FS_PUNTOS, ['aX', 'aY', 'aK', 'aS']);
     pb = compilar(VS_BRILLO, FS_BRILLO, ['aP']);
     estado = 0;
   }
@@ -253,7 +256,7 @@ function pintorGL(cv) {
     u.bDev = gl.getUniformLocation(pb, 'uDev');
     gl.useProgram(pp);
     gl.uniform3fv(u.uCol, new Float32Array(RGB.flat()));
-    [bX, bY, bK, bQ] = [0, 0, 0, 0].map(() => gl.createBuffer());
+    [bX, bY, bK, bS, bQ] = [0, 0, 0, 0, 0].map(() => gl.createBuffer());
     gl.bindBuffer(gl.ARRAY_BUFFER, bQ);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     tex = gl.createTexture(); texClave = ''; cap = 0;
@@ -307,7 +310,7 @@ function pintorGL(cv) {
       if (!listo()) return;
       texturaBrillo(r);
       gl.useProgram(pb);
-      gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+      gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
       gl.bindBuffer(gl.ARRAY_BUFFER, bQ);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -316,15 +319,15 @@ function pintorGL(cv) {
       gl.uniform4f(u.buCaja, (x - r) * DPR, (y - r) * DPR, r * 2 * DPR, r * 2 * DPR);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
-    puntos(X, Y, K, cuenta, n, alfasNivel, dy) {
+    puntos(X, Y, K, S, cuenta, n, alfasNivel, dy) {
       if (!n || !listo()) return;
       gl.useProgram(pp);
       if (cap < n) { // el tamaño de los búferes solo crece
         cap = X.length;
-        for (const b of [bX, bY, bK]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, cap * 4, gl.DYNAMIC_DRAW); }
+        for (const b of [bX, bY, bK, bS]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, cap * 4, gl.DYNAMIC_DRAW); }
       }
-      [X, Y, K].forEach((A, k) => {
-        gl.bindBuffer(gl.ARRAY_BUFFER, [bX, bY, bK][k]);
+      [X, Y, K, S].forEach((A, k) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, [bX, bY, bK, bS][k]);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, A.subarray(0, n));
         gl.enableVertexAttribArray(k);
         gl.vertexAttribPointer(k, 1, gl.FLOAT, false, 0, 0);
@@ -448,7 +451,7 @@ export function armar(seccion, datos, mas = null) {
   function crear(listo) {
     const yo = ++creacion, n = cuantas(), F = () => new Float32Array(n);
     const p = {
-      z: F(), claro: new Uint8Array(n), col: new Uint8Array(n), hal: new Uint8Array(n), hr: F(), ha: F(), u: F(),
+      z: F(), tz: F(), claro: new Uint8Array(n), col: new Uint8Array(n), hal: new Uint8Array(n), hr: F(), ha: F(), u: F(),
       hx: F(), hy: F(), ph: F(), sp: F(), dl: F(), x: F(), y: F(), f: F(), ox: F(), oy: F(), k: new Uint8Array(n),
     };
     // b: brillo de cada punto en su figura (orilla 1, relleno B_RELLENO)
@@ -464,11 +467,15 @@ export function armar(seccion, datos, mas = null) {
     // Mano con celular: contorno hasta .3, logo hasta Q_LOGO, puntos sueltos hasta Q_LOGO + .01;
     // con pocas partículas (celular) el logo se lleva una parte mayor para que se lea.
     const Q_LOGO = n < 10000 ? .44 : .38;
-    // con peso en las orillas: isotipo, palabra, manos y la mano del celular
-    const tIso = repartidor(iso, BL), tPal = repartidor(palabra, BL), tManos = repartidor(rango(TOTAL_M), BM), tCel = repartidor(manoPts, BC);
-    // cristal con aristas: líneas de puntos sobre las aristas y, de relleno, solo el interior del isotipo
-    const tArista = rawA && repartidor(rango(rawA.length / 4), null);
-    const tIsoDentro = rawA && repartidor(iso.filter((j) => !BL || !esBorde(BL, j)), null);
+    // Con peso en las orillas: isotipo, palabra, manos y la mano del celular; el
+    // cristal con aristas (líneas de puntos y, de relleno, solo el interior del
+    // isotipo). Las listas se barajan en su propia tarea (ver pasos).
+    let tIso, tPal, tManos, tCel, tArista, tIsoDentro;
+    const repartir = () => {
+      tIso = repartidor(iso, BL); tPal = repartidor(palabra, BL); tManos = repartidor(rango(TOTAL_M), BM); tCel = repartidor(manoPts, BC);
+      tArista = rawA && repartidor(rango(rawA.length / 4), null);
+      tIsoDentro = rawA && repartidor(iso.filter((j) => !BL || !esBorde(BL, j)), null);
+    };
     const llenar = (a, b) => {
       for (let i = a; i < b; i++) {
         const o = (i % TOTAL) * 7, ex = i >= TOTAL ? .004 : 0;
@@ -535,11 +542,13 @@ export function armar(seccion, datos, mas = null) {
           manoCel.b[i] = tCel.borde ? .78 : B_RELLENO;
         }
         sPh[i] = Math.sin(p.ph[i]);
-        hF[i] = p.hal[i] ? .55 - p.hr[i] * .5 : 1; // cuánto brilla en una forma (las del halo, menos)
+        // cuánto brilla en una forma: las del halo, menos; y las del frente (z cerca de 1), más
+        hF[i] = (p.hal[i] ? .55 - p.hr[i] * .5 : 1) * (.6 + .4 * p.z[i]);
+        p.tz[i] = tamProf(p.z[i]); // y son más grandes
       }
     };
     const TROZO = 2000;
-    const pasos = [];
+    const pasos = [repartir];
     for (let a = 0; a < n; a += TROZO) pasos.push(() => llenar(a, Math.min(n, a + TROZO)));
     pasos.push(() => { formas.anillo = anillo(n); }, () => { formas.hoja = hoja(n); });
     for (const k in datos.ICONOS) pasos.push(() => { formas[k] = icono(datos.ICONOS[k], n, BOR && BOR.ICONOS[k]); });
@@ -630,9 +639,13 @@ export function armar(seccion, datos, mas = null) {
   let sep = 0, sepS = 0, pEsc = 0, ultimoScroll = 0, velScroll = 0, syPrev = scrollY, pasoActual = -1;
   let hojaT0 = null, conHoja = false, cursorT = -9;
   let asentarT0 = -1, asentarK = 0, quietaAntes = true, escenaVisible = false;
+  // Respiración en reposo: respA va de 0 a 1 con el scroll quieto y la escena a
+  // la vista (fuera de vista, o con menos movimiento, se queda en 0).
+  let respA = 0, respEsc = 1, respLuz = 1;
   // Dibujo: claves 0..NK-1 (color × nivel); NK = fuera de la pantalla (no se dibuja).
   const NK = PALETA.length * NIV;
-  let ordX = null, ordY = null, ordK = null;
+  const TAM_CLAVE = Float32Array.from({ length: NK }, (_, k) => tamNivel(k % NIV)); // lado por nivel de cada clave
+  let ordX = null, ordY = null, ordK = null, ordS = null;
   const cuenta = new Int32Array(NK + 2), inicio = new Int32Array(NK + 2);
   // Destinos de las dos figuras del cuadro y avance de cada partícula entre ellas.
   let DA = null, DB = null, SI = null;
@@ -666,7 +679,7 @@ export function armar(seccion, datos, mas = null) {
     // Todos los planes con los mismos campos y en el mismo orden: V8 los lee rápido.
     const lado0 = () => ({ l: 0, fase: 0, pvx: 0, pvy: 0, cgy: 1, sgy: 0, cgx: 1, sgx: 0, cs: 1, sn: 0, zoom: 1, sepX: 0, resp: 0 });
     const plan = comp.plan || (comp.plan = comp.map(() => ({
-      sx: null, sy: null, c: null, l: null, b: null, x0: 0, y0: 0, an: 0, al: 0, tipo: 0, halo: 0, logo: false, barrido: 0,
+      sx: null, sy: null, c: null, l: null, b: null, esc: 1, x0: 0, y0: 0, an: 0, al: 0, tipo: 0, halo: 0, logo: false, barrido: 0,
       ia: 0, ix0: 0, ixk: 0, iy0: 0, iyk: 0, rc: 1, rs: 0, izq: lado0(), der: lado0(),
     })));
     const bpos = ((t * .22) % 1.7) - .35; // barrido de luz cada pocos segundos
@@ -675,6 +688,7 @@ export function armar(seccion, datos, mas = null) {
       let x0 = p.x0, y0 = p.y0;
       if (p.orb) { const o = p.orb, an = t * .5 + o.k * 2.094; x0 = o.cx + Math.cos(an) * o.rx - p.ancho / 2; y0 = o.cy + Math.sin(an) * o.ry - p.alto / 2; }
       q.sx = S.x; q.sy = S.y; q.c = S.c || null; q.l = S.l || null; q.b = S.b || null;
+      q.esc = p.forma === 'manos' || p.forma === 'hoja' ? 1 : respEsc; // las manos ya respiran a su modo
       q.x0 = x0; q.y0 = y0 + oy; q.an = p.ancho; q.al = p.alto;
       q.tipo = p.forma === 'manos' ? 1 : p.forma === 'hoja' ? 2 : 0;
       q.halo = p.alto * (p.halo || 1);
@@ -715,7 +729,7 @@ export function armar(seccion, datos, mas = null) {
     for (let k = 0; k < comp.length; k++) {
       const q = plan[k], lista = comp.listas[k], n = lista.length;
       const SX = q.sx, SY = q.sy, QC = q.c, QL = q.l, QB = q.b, tipo = q.tipo, logo = q.logo;
-      const x0 = q.x0, y0 = q.y0, an = q.an, al = q.al, halo = q.halo;
+      const x0 = q.x0, y0 = q.y0, an = q.an, al = q.al, halo = q.halo, esc = q.esc;
       const ia = q.ia, ix0 = q.ix0, ixk = q.ixk, iy0 = q.iy0, iyk = q.iyk;
       const barr = q.barrido, hayBarr = barr === barr, rc = q.rc, rs = q.rs;
       const ccx = x0 + an / 2, ccy = y0 + al / 2, Li = q.izq, Ld = q.der, tDedos = t * 1.1, tDest = t * 2.3, tPolvo = t * .08;
@@ -739,6 +753,7 @@ export function armar(seccion, datos, mas = null) {
           // polvo que se desprende de las puntas de los dedos
           if (hal && Math.abs(sx - .5) < .14) { const v = tPolvo * pSp[i] + pPh[i], d = v - Math.floor(v); x += L.l * d * 40; y -= d * 50; }
         }
+        else if (esc !== 1) { x = ccx + (x - ccx) * esc; y = ccy + (y - ccy) * esc; } // respiración
         if (ia) { x += ix0 + (syy - .5) * ixk; y += iy0 - (sx - .5) * iyk; }
         if (hal && tipo === 0) {
           const r = pHr[i] * halo, ang = pHa[i] + sen(w * .6) * .5;
@@ -821,12 +836,16 @@ export function armar(seccion, datos, mas = null) {
       if (f > F) { F = f; A = a; eA = ea; eB = eb; s = ss; oy = o; }
     }
     escenaVisible = !!A && A.tipo === 'escena' && F > .5; // para el asentado del cuadro siguiente
+    respA += ((escenaVisible && quieta ? 1 : 0) - respA) * (1 - Math.exp(-dt * 1.5));
+    const fase = sen(t * 1.4); // un ciclo cada ~4.5 s
+    respEsc = 1 + RESPIRA * respA * fase;
+    respLuz = 1 - .06 * respA * (.5 - .5 * fase); // más grande, más brillante
     sepS += (sep - sepS) * (1 - Math.exp(-dt * 2.2));
 
     // Nube: nace al terminar de caer la hoja y se apaga al llegar a Proceso.
     const nubeT = hojaT0 === null ? 0 : conHoja ? entre(HOJA_ENCIMA - .2, HOJA_ENCIMA + .8, t - hojaT0) : entre(0, 1.1, t - hojaT0);
     const zona = 1 - entre(-.1, .5, (sy + H - finZona) / H);
-    const aNube = (movil ? .22 : .28) * nubeT * zona, aLogo = .95;
+    const aNube = (movil ? .22 : .28) * nubeT * zona, aLogo = .95 * respLuz;
 
     const encima = conHoja && t - hojaT0 < HOJA_ENCIMA;
     if (encima !== lienzoEncima) { lienzoEncima = encima; cv.style.zIndex = encima ? '40' : '-1'; }
@@ -958,18 +977,18 @@ export function armar(seccion, datos, mas = null) {
   // (counting sort) y el pintor las recibe en orden.
   const alfasNube = new Float32Array(NIV);
   function dibujar(aNube, aLogo) {
-    if (!ordX || ordX.length !== N) { ordX = new Float32Array(N); ordY = new Float32Array(N); ordK = new Float32Array(N); }
-    const { k: pk, x: px, y: py, ox: pox, oy: poy } = P;
+    if (!ordX || ordX.length !== N) { ordX = new Float32Array(N); ordY = new Float32Array(N); ordK = new Float32Array(N); ordS = new Float32Array(N); }
+    const { k: pk, x: px, y: py, ox: pox, oy: poy, tz } = P;
     for (let k = 1; k <= NK; k++) cuenta[k] += cuenta[k - 1];
     inicio.set(cuenta);
     for (let i = 0; i < N; i++) {
       const key = pk[i];
       if (key === NK) continue;
       const j = inicio[key]++;
-      ordX[j] = px[i] + pox[i]; ordY[j] = py[i] + poy[i]; ordK[j] = key;
+      ordX[j] = px[i] + pox[i]; ordY[j] = py[i] + poy[i]; ordK[j] = key; ordS[j] = TAM_CLAVE[key] * tz[i];
     }
     for (let l = 0; l < NIV; l++) alfasNube[l] = aNube + (aLogo - aNube) * l / (NIV - 1);
-    pintor.puntos(ordX, ordY, ordK, cuenta, cuenta[NK], alfasNube, 0);
+    pintor.puntos(ordX, ordY, ordK, ordS, cuenta, cuenta[NK], alfasNube, 0);
   }
 
   function despertar() {
@@ -996,15 +1015,16 @@ export function armar(seccion, datos, mas = null) {
       porClave[c * NIV + l].push(i);
     }
     // ya ordenadas por clave, como las pide el pintor
-    const n = porClave.reduce((t, l) => t + l.length, 0), X = new Float32Array(n), Y = new Float32Array(n), K = new Float32Array(n);
+    const n = porClave.reduce((t, l) => t + l.length, 0), X = new Float32Array(n), Y = new Float32Array(n), K = new Float32Array(n), S = new Float32Array(n);
     const lim = new Int32Array(NK + 2);
     let j = 0;
     porClave.forEach((lista, key) => {
       lim[key] = j;
-      for (const i of lista) { X[j] = DA.x[i]; Y[j] = DA.y[i]; K[j] = key; j++; }
+      const tl = tamNivel(key % NIV);
+      for (const i of lista) { X[j] = DA.x[i]; Y[j] = DA.y[i]; K[j] = key; S[j] = tl * P.tz[i]; j++; }
     });
     lim[NK] = j;
-    figuras[e] = { X, Y, K, lim, n };
+    figuras[e] = { X, Y, K, S, lim, n };
     return figuras[e];
   }
 
@@ -1014,7 +1034,7 @@ export function armar(seccion, datos, mas = null) {
     if (e < 4) brillo(a, alfa, oy);
     const fg = figura(a, e);
     for (let l = 0; l < NIV; l++) alfasQuieto[l] = .95 * alfa * (.3 + .7 * l / (NIV - 1));
-    pintor.puntos(fg.X, fg.Y, fg.K, fg.lim, fg.n, alfasQuieto, oy);
+    pintor.puntos(fg.X, fg.Y, fg.K, fg.S, fg.lim, fg.n, alfasQuieto, oy);
   }
 
   function pintarQuieto(now = performance.now()) {
