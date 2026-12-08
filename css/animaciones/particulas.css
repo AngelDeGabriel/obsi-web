@@ -1,0 +1,47 @@
+/* Partículas OBSI · pesada (🔴)
+   El lienzo lo crea particulas.js (fijo, detrás del contenido). Aquí solo va la
+   escena "en buenas manos": una sección de 300svh con un marco fijo (sticky)
+   de pantalla completa y una frase por etapa. Todo bajo .js: sin JS, o si el
+   módulo falla (main.js quita data-anim), queda la banda corta de estilos.css. */
+
+.js [data-anim~="particulas"] {
+  position: relative;
+  height: 300vh;
+  height: 300svh;
+  padding: 0;
+}
+.js [data-anim~="particulas"] .escena-manos__marco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+/* Sin imanes de scroll (scroll-snap): atrapaban la rueda del mouse en la
+   primera etapa. El JS termina la etapa más cercana al soltar el scroll. */
+
+/* Frases: todas en la misma celda, arriba al centro; se ve la de la etapa. */
+.js [data-anim~="particulas"] .escena-manos__textos {
+  position: absolute;
+  inset: calc(var(--nav-alto) + 4svh) 0 auto;
+  display: grid;
+}
+.js [data-anim~="particulas"] .escena-manos__textos p {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--t-media) var(--ease),
+    transform var(--t-media) var(--ease);
+}
+.js [data-anim~="particulas"] .escena-manos__textos p.pt-on {
+  opacity: 1;
+  transform: none;
+}
+
+/* Menos movimiento: las frases solo se funden en 200 ms. */
+@media (prefers-reduced-motion: reduce) {
+  .js [data-anim~="particulas"] .escena-manos__textos p {
+    transform: none;
+    transition: opacity var(--t-corta) linear;
+  }
+}

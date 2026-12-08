@@ -410,6 +410,19 @@ button { font: inherit; color: inherit; }
 .franja svg { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--destello); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .franja .franja__punto { fill: var(--destello); stroke: none; }
 
+/* 3b. Escena "en buenas manos": sin JS (o sin la animación de partículas)
+   es una banda corta con las cinco frases seguidas. */
+.escena-manos { padding-block: clamp(56px, 8vw, 104px); }
+.escena-manos__textos {
+  width: min(100% - 2 * var(--margen), 30ch);
+  margin-inline: auto;
+  text-align: center;
+  font: 600 clamp(26px, 3.2vw, 40px)/1.2 var(--f-titulo);
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.escena-manos__textos p { max-width: none; }
+
 /* =========================================================
    4. Servicios (7 + 5 columnas)
    ========================================================= */

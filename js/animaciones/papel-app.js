@@ -2,9 +2,13 @@
 //
 // Secuencia:
 //   1. Una hoja de revisión escrita a mano tapa el tablero de Gaya.
-//   2. ~1.1 s después de que termina la entrada del hero (y con la escena a la
+//   2. 700 ms después de que termina la entrada del hero (y con la escena a la
 //      vista), una línea de luz baja y la hoja se recorta con clip-path inset de
-//      arriba a abajo (950 ms).
+//      arriba a abajo (800 ms, --t-larga): la hoja se va en 1.5 s. Si el usuario
+//      hace scroll antes, se va en ese momento.
+//      Con la animación "particulas" (clase pa-particulas) la hoja solo se
+//      funde en 200 ms y las partículas la deshacen. En ambos casos avisa con el
+//      evento "papel:deshacer" y data-papel="deshecha".
 //   3. Con el tablero a la vista: la dona se dibuja (3 segmentos escalonados),
 //      las barras crecen (scaleX, 80 ms entre ellas) y la cifra cuenta (800 ms).
 // Celular o modoLite: sin línea ni clip-path, solo fundido de la hoja.
@@ -15,10 +19,11 @@
 // data-anim="hero-entrada", espera su evento "hero:pantalla-lista".
 // --lentitud (CSS, 1 por omisión) multiplica todos los tiempos: lo usa la demo.
 
-import { alAparecer, contar, modoLite, preparar, reducedMotion, trasPrimerPintado } from './util.js';
+import { alAparecer, alHacerScroll, contar, modoLite, preparar, reducedMotion, trasPrimerPintado } from './util.js';
 
-const ESPERA_HOJA = 1100;    // ms que la hoja se ve antes del escaneo
-const ESCANEO = 950;         // igual que --pa-escaneo en el CSS
+const ESPERA_HOJA = 700;     // ms que la hoja se ve antes del escaneo
+const ESCANEO = 800;         // igual que --pa-escaneo en el CSS (--t-larga)
+const SCROLL_ANTES = 40;     // px de scroll que quitan la hoja antes de tiempo
 const TABLERO = 1250;        // dona: 800 ms + 450 ms del último segmento
 const ESPERA_MAX_HERO = 4000; // si la entrada del hero nunca avisa, arranca igual
 
@@ -50,7 +55,7 @@ const lentitud = (escena) =>
   parseFloat(getComputedStyle(escena).getPropertyValue('--lentitud')) || 1;
 
 function estado(escena) {
-  if (!estados.has(escena)) estados.set(escena, { relojes: [], terminarConteo: null, final: null, generacion: 0 });
+  if (!estados.has(escena)) estados.set(escena, { relojes: [], terminarConteo: null, final: null, generacion: 0, reproducida: false, dejarScroll: null });
   return estados.get(escena);
 }
 
@@ -105,6 +110,11 @@ function mostrarTablero(escena) {
 /** Reproduce el escaneo y la entrada del tablero (la escena ya está preparada). */
 export function reproducir(escena) {
   if (reducedMotion) return;
+  const e = estado(escena);
+  if (e.reproducida) return;
+  e.reproducida = true;
+  e.dejarScroll?.();
+  e.dejarScroll = null;
   const L = lentitud(escena);
   const papel = escena.querySelector('.papel');
   const lite = escena.classList.contains('pa-lite');
@@ -125,6 +135,8 @@ export function reproducir(escena) {
   despues(escena, ESCANEO + TABLERO + 800, () => terminar(escena));      // cierre de seguridad
 
   escena.classList.add('pa-escaneo');
+  escena.dataset.papel = 'deshecha';
+  escena.dispatchEvent(new CustomEvent('papel:deshacer', { bubbles: true }));
 }
 
 /** Espera a que la entrada del hero termine y la escena esté a la vista. */
@@ -144,6 +156,13 @@ function programar(escena) {
     if (gen !== estado(escena).generacion) return;
     despues(escena, ESPERA_HOJA, () => reproducir(escena));
   });
+
+  // Si el usuario baja antes, la hoja se va en ese momento.
+  const e = estado(escena);
+  e.dejarScroll?.();
+  e.dejarScroll = alHacerScroll((y) => {
+    if (y > SCROLL_ANTES && gen === estado(escena).generacion) reproducir(escena);
+  });
 }
 
 /** Para la demo: vuelve al estado inicial y espera de nuevo su turno. */
@@ -153,6 +172,8 @@ export function repetir(escena) {
   for (const id of e.relojes) clearTimeout(id);
   e.relojes = [];
   e.terminarConteo?.();
+  e.reproducida = false;
+  delete escena.dataset.papel;
   // Sin transiciones mientras se regresa al inicio.
   escena.classList.add('pa-reinicio');
   prepararEscena(escena);
