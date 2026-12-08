@@ -10,6 +10,8 @@ const N_FLOJO = 7000;       // ≤4 núcleos o ≤4 GB (igual que la demo)
 const N_CELULAR = 6000;     // celular, táctil o ahorro de datos (se ve llena y cabe a 60 fps con CPU 4×)
 const NIV = 5;               // niveles de opacidad por color (dibujo por lotes)
 const MANOS_ASP = 4.68;      // ancho / alto de la franja de las manos
+const MANOS_ESC = .7;        // las manos, a 70 %: el cristal, los íconos y OBSI son lo principal
+const MANOS_ARRIBA = .12, MANOS_ABAJO = .92; // dónde empieza y acaba su silueta en el alto de su caja
 const HOJA_CAE = .8;         // s: la hoja se deshace (--t-larga)
 const HOJA_ENCIMA = 1;       // s: lienzo encima del contenido mientras cae la hoja
 const SIN_AVISO = 4000;      // ms: si papel-app nunca avisa, la nube aparece igual
@@ -470,9 +472,11 @@ export function armar(seccion, datos, mas = null) {
         const om = tManos() * 5, em = tManos.repetido ? .0015 : 0, lum = rawM[om + 4] / 255;
         manos.x[i] = dvM.getUint16(om, true) / 65535 + (Math.random() - .5) * em;
         manos.y[i] = dvM.getUint16(om + 2, true) / 65535 + (Math.random() - .5) * em * 5;
-        // orilla en luces (blanco y azul claro); relleno en medios tonos y sombras
+        // orilla en luces (blanco y azul claro); relleno en medios tonos y sombras.
+        // Más tenues que las demás figuras, y los antebrazos se apagan hacia los extremos.
         manos.c[i] = tManos.borde ? (lum > .55 ? 0 : 1) : lum > .8 ? 1 : 2;
-        manos.b[i] = tManos.borde ? 1 : B_RELLENO;
+        const finBrazo = suave(Math.min(1, Math.min(manos.x[i], 1 - manos.x[i]) / .2));
+        manos.b[i] = (tManos.borde ? .78 : .4) * finBrazo;
         manos.l[i] = lum;
         p.z[i] = Math.random(); // profundidad: 0 lejos, 1 cerca
         p.hx[i] = Math.random() < .65 ? .5 + g() * .34 : Math.random();
@@ -491,7 +495,7 @@ export function armar(seccion, datos, mas = null) {
         palabraF.x[i] = dv.getUint16(jp * 7, true) / 1000 + (Math.random() - .5) * .004 * ep;
         palabraF.y[i] = (dv.getUint16(jp * 7 + 2, true) / 1000 - .66) / .34 + (Math.random() - .5) * .008 * ep;
         palabraF.c[i] = tPal.borde ? 0 : tono(raw[jp * 7 + 4], raw[jp * 7 + 5], raw[jp * 7 + 6]);
-        palabraF.b[i] = tPal.borde ? 1 : B_RELLENO;
+        palabraF.b[i] = tPal.borde ? 1 : .7; // OBSI, con un poco más de brillo que las otras figuras
         // Mano con celular: las del halo, siempre en la mano (así contorno y pantalla quedan nítidos).
         const parteCel = p.hal[i] ? 1 : Math.random();
         if (parteCel < .3) { // contorno del teléfono: denso y claro
@@ -562,7 +566,7 @@ export function armar(seccion, datos, mas = null) {
     // 2) La escena: cristal → manos → anillos → logo → mano con celular.
     const a = abs(seccion), m = movil;
     const cr = m ? Math.min(W * .34, H * .2) : H * .22;
-    const mw = m ? W * 1.8 : Math.min(W * 1.02, H * 1.9), mh = mw / MANOS_ASP;
+    const mw = (m ? W * 1.8 : Math.min(W * 1.02, H * 1.9)) * MANOS_ESC, mh = mw / MANOS_ASP;
     // Centro vertical: cristal y manos quedan a la mitad del espacio libre,
     // entre las frases de arriba y el borde de abajo (o la barra de WhatsApp
     // en celular). Del centro (cy) a la mitad de la figura hay (cr·.12 + mh·.5) / 2.
@@ -578,9 +582,12 @@ export function armar(seccion, datos, mas = null) {
     const manos = parte('manos', W / 2, yDedos - mh * .16, mw, mh, 0, .66, { halo: .05, barrido: 1 });
     const ic = m ? W * .17 : Math.min(W * .085, H * .15), rx = m ? W * .4 : W * .24, ry = rx * .26;
     const orb = (k) => parte(['app', 'web', 'engrane'][k], cx, cy, ic, ic, .8 + k * .0667, .8 + (k + 1) * .0667, { orb: { k, rx, ry, cx, cy }, inclina: 1 });
-    const la = m ? H * .3 : H * .38;
-    // En celular las manos bajan en la etapa del logo para que "OBSI" no quede encima de ellas.
-    const manosLogo = m ? parte('manos', W / 2, yDedos - mh * .16 + la * .4, mw, mh, 0, .66, { halo: .05, barrido: 1 }) : manos;
+    // Logo: cristal y OBSI arriba y las manos abajo, con aire entre la palabra y
+    // las puntas de los dedos (nunca se enciman); todo junto, a la mitad del espacio libre.
+    const aire = H * .06, visM = mh * (MANOS_ABAJO - MANOS_ARRIBA);
+    const la = Math.min(m ? H * .3 : H * .38, (abajo - arriba) * .94 - aire - visM);
+    const arriba3 = (arriba + abajo) / 2 - (la + aire + visM) / 2;
+    const manosLogo = parte('manos', W / 2, arriba3 + la + aire + mh * (.5 - MANOS_ARRIBA), mw, mh, 0, .66, { halo: .05, barrido: 1 });
     anclas.push({ tipo: 'escena', top: a.top, alto: a.h, brillo: { cx, cy, r: cr * .95 }, etapas: [
       [parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
       [manos, parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
@@ -588,8 +595,8 @@ export function armar(seccion, datos, mas = null) {
       // Logo: el mismo cristal nítido de las etapas anteriores donde va el
       // isotipo (arriba, .66 del alto del logo) y la palabra OBSI debajo.
       // El cristal es más grande aquí: más puntos y halo más corto, para que no se vea como nube.
-      [manosLogo, parte('cristal', cx, cy - la * .64 + la * .33, la * 493 / 702, la * .66, .66, .9, { inclina: 1, halo: .45 }),
-        parte('palabra', cx, cy - la * .64 + la * .83, la * 493 / 702, la * .34, .9, 1, { inclina: 1 })],
+      [manosLogo, parte('cristal', cx, arriba3 + la * .33, la * 493 / 702, la * .66, .66, .9, { inclina: 1, halo: .45 }),
+        parte('palabra', cx, arriba3 + la * .83, la * 493 / 702, la * .34, .9, 1, { inclina: 1, halo: .3 })],
       [parte('manoCel', W / 2 + (.5 - celCaja.cx) * celAl * CEL_ASP, (arriba + abajo) / 2 + (.5 - celCaja.cy) * celAl, celAl * CEL_ASP, celAl, 0, .8, { halo: .1, barrido: 1 })],
     ] });
     // 3) Fin de la zona con nube: el final de Servicios.
