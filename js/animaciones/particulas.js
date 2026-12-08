@@ -24,6 +24,10 @@
 // Dibujo: WebGL, un solo dibujo por cuadro, con el borde de cada cuadrito
 // suavizado igual que en 2D; si no hay WebGL, Canvas 2D con un trazo por color.
 // Densidad de pantalla máxima 2.
+// Figuras: 60 % de las partículas en la orilla (densa y brillante) y 40 % en el
+// relleno (tenue); el cristal, con sus aristas y caras en líneas de puntos. Cada
+// partícula tiene tamaño y brillo según su profundidad, y en reposo las figuras
+// respiran (±1.5 %, solo con la escena a la vista; con menos movimiento, no).
 // Usa el bucle único (enCadaCuadro) y el listener único de scroll de util.js;
 // el bucle se detiene solo cuando no hay partículas a la vista.
 // Menos movimiento: sin nube ni hoja; la escena muestra la figura final de
