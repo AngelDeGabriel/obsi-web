@@ -14,10 +14,18 @@ const HOJA_CAE = .8;         // s: la hoja se deshace (--t-larga)
 const HOJA_ENCIMA = 1;       // s: lienzo encima del contenido mientras cae la hoja
 const SIN_AVISO = 4000;      // ms: si papel-app nunca avisa, la nube aparece igual
 const FUNDIDO = 200;         // ms entre figuras con menos movimiento (--t-corta)
+const ASENTAR = 500;         // ms: al soltar el scroll, todo llega a la figura (--t-media)
 
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const suave = (v) => v * v * (3 - 2 * v);
 const entre = (a, b, v) => suave(clamp((v - a) / (b - a)));
+// La curva del sitio (--ease: cubic-bezier(.22, 1, .36, 1)): x → y.
+const curvaSitio = (x) => {
+  const bz = (t, a, b) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+  let lo = 0, hi = 1, t = x;
+  for (let k = 0; k < 24; k++) { t = (lo + hi) / 2; if (bz(t, .22, .36) < x) lo = t; else hi = t; }
+  return bz(t, 1, 1);
+};
 
 // Formas sin imagen: el anillo (4 elipses, como en la demo) y la hoja (un
 // rectángulo lleno) se calculan aquí; los íconos vienen ya muestreados en
@@ -397,10 +405,11 @@ export function armar(seccion, datos, mas = null) {
     };
     const logo = { x: F(), y: F() }, manos = { x: F(), y: F(), c: new Uint8Array(n), l: F() };
     const cristal = { x: F(), y: F() }, manoCel = { x: F(), y: F(), c: new Uint8Array(n) };
-    const sPh = F(), hF = F(), formas = { logo, cristal, manos, manoCel };
+    const palabraF = { x: F(), y: F(), c: new Uint8Array(n) }; // la palabra OBSI sola (etapa del logo)
+    const sPh = F(), hF = F(), formas = { logo, cristal, manos, manoCel, palabra: palabraF };
     const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
     const iso = [];
-    const palabra = []; // la palabra OBSI (para el logo chico de la pantalla del celular)
+    const palabra = []; // la palabra OBSI (etapa del logo y logo chico de la pantalla del celular)
     for (let j = 0; j < TOTAL; j++) (dv.getUint16(j * 7 + 2, true) / 1000 < .66 ? iso : palabra).push(j); // cristal: solo el isotipo
     const punto = [0, 0];
     // Mano con celular: contorno hasta .3, logo hasta Q_LOGO, puntos sueltos hasta Q_LOGO + .01;
@@ -428,6 +437,10 @@ export function armar(seccion, datos, mas = null) {
         const j = iso[(Math.random() * iso.length) | 0];
         cristal.x[i] = dv.getUint16(j * 7, true) / 1000 + (Math.random() - .5) * .006;
         cristal.y[i] = dv.getUint16(j * 7 + 2, true) / 1000 / .66 + (Math.random() - .5) * .006;
+        const jp = palabra[(Math.random() * palabra.length) | 0];
+        palabraF.x[i] = dv.getUint16(jp * 7, true) / 1000 + (Math.random() - .5) * .004;
+        palabraF.y[i] = (dv.getUint16(jp * 7 + 2, true) / 1000 - .66) / .34 + (Math.random() - .5) * .008;
+        palabraF.c[i] = tono(raw[jp * 7 + 4], raw[jp * 7 + 5], raw[jp * 7 + 6]);
         // Mano con celular: las del halo, siempre en la mano (así contorno y pantalla quedan nítidos).
         const parteCel = p.hal[i] ? 1 : Math.random();
         if (parteCel < .3) { // contorno del teléfono: denso y claro
@@ -521,7 +534,11 @@ export function armar(seccion, datos, mas = null) {
       [parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
       [manos, parte('cristal', cx, cy, cr * .91, cr, .66, 1, { inclina: 1 })],
       [manos, parte('cristal', cx, cy, cr * .8, cr * .88, .66, .76, { inclina: 1 }), parte('anillo', cx, cy, rx * 2.1, rx * 2.1, .76, .8, { inclina: 1 }), orb(0), orb(1), orb(2)],
-      [manosLogo, parte('logo', cx, cy - la * .14, la * 493 / 702, la, .66, 1, { inclina: 1 })],
+      // Logo: el mismo cristal nítido de las etapas anteriores donde va el
+      // isotipo (arriba, .66 del alto del logo) y la palabra OBSI debajo.
+      // El cristal es más grande aquí: más puntos y halo más corto, para que no se vea como nube.
+      [manosLogo, parte('cristal', cx, cy - la * .64 + la * .33, la * 493 / 702, la * .66, .66, .9, { inclina: 1, halo: .45 }),
+        parte('palabra', cx, cy - la * .64 + la * .83, la * 493 / 702, la * .34, .9, 1, { inclina: 1 })],
       [parte('manoCel', W / 2 + (.5 - celCaja.cx) * celAl * CEL_ASP, (arriba + abajo) / 2 + (.5 - celCaja.cy) * celAl, celAl * CEL_ASP, celAl, 0, .8, { halo: .1, barrido: 1 })],
     ] });
     // 3) Fin de la zona con nube: el final de Servicios.
@@ -537,6 +554,7 @@ export function armar(seccion, datos, mas = null) {
   let t = 0, prev = 0, corriendo = false, limpio = true, lienzoEncima = false, maxF = 0;
   let sep = 0, sepS = 0, pEsc = 0, ultimoScroll = 0, velScroll = 0, syPrev = scrollY, pasoActual = -1;
   let hojaT0 = null, conHoja = false, cursorT = -9;
+  let asentarT0 = -1, asentarK = 0, quietaAntes = true, escenaVisible = false;
   // Dibujo: claves 0..NK-1 (color × nivel); NK = fuera de la pantalla (no se dibuja).
   const NK = PALETA.length * NIV;
   let ordX = null, ordY = null, ordK = null;
@@ -688,12 +706,25 @@ export function armar(seccion, datos, mas = null) {
     // parado, o solo con la inercia final del trackpad
     const quieta = now - ultimoScroll > 140 || Math.abs(velScroll) < H * .25;
     const kV = 1 - Math.exp(-dt * 5);
+    // Al soltar un scroll rápido, la etapa y todas las partículas llegan a la
+    // figura en ASENTAR ms con la curva del sitio: en cada cuadro les queda
+    // (1 - curva(k)) de lo que les faltaba al empezar, aunque el destino se mueva.
+    if (quieta && !quietaAntes && escenaVisible) { asentarT0 = now; asentarK = 0; }
+    if (!quieta) asentarT0 = -1;
+    quietaAntes = quieta;
+    let queda = -1; // fracción de la distancia que queda este cuadro (-1: sin asentar)
+    if (asentarT0 >= 0) {
+      const k = clamp((now - asentarT0) / (ASENTAR * lento)), r0 = 1 - curvaSitio(asentarK);
+      queda = r0 > 1e-6 ? (1 - curvaSitio(k)) / r0 : 0;
+      asentarK = k;
+      if (k >= 1) asentarT0 = -1;
+    }
     // Avance suavizado: aunque bajes rápido, la secuencia se ve completa, y al
     // soltar el scroll la forma termina de armarse en la etapa más cercana.
     const avanzar = (a, rawV, n) => {
       if (a.vS === undefined) a.vS = rawV;
       const obj = quieta ? Math.round(rawV) : rawV;
-      a.vS += (obj - a.vS) * kV;
+      a.vS = queda >= 0 ? obj + (a.vS - obj) * queda : a.vS + (obj - a.vS) * kV;
       const v = clamp(a.vS / n) * n, j = Math.min(n - 1, Math.floor(v));
       return [j, j + 1, clamp(((v - j) - .3) / .4)];
     };
@@ -713,6 +744,7 @@ export function armar(seccion, datos, mas = null) {
       }
       if (f > F) { F = f; A = a; eA = ea; eB = eb; s = ss; oy = o; }
     }
+    escenaVisible = !!A && A.tipo === 'escena' && F > .5; // para el asentado del cuadro siguiente
     sepS += (sep - sepS) * (1 - Math.exp(-dt * 2.2));
 
     // Nube: nace al terminar de caer la hoja y se apaga al llegar a Proceso.
@@ -731,7 +763,9 @@ export function armar(seccion, datos, mas = null) {
     }
     limpio = false;
 
-    const FH = H * 1.4, invFH = 1 / FH, seguir = 1 - Math.exp(-dt * 5.5), lejosK = 1 - Math.exp(-dt * 9);
+    // Durante el scroll, más fuerza hacia la figura (siguen más de cerca su destino).
+    const FH = H * 1.4, invFH = 1 / FH, seguir = 1 - Math.exp(-dt * (quieta ? 5.5 : 9)), lejosK = 1 - Math.exp(-dt * (quieta ? 9 : 14));
+    const asen = queda >= 0 ? 1 - queda : -1;
     const usarCursor = cur.activo || cur.pulso > 0;
     const R = cur.pulso > 0 ? 140 : 110, R2 = R * R, RA = 190, RA2 = RA * RA, vuelta = Math.exp(-dt * 4);
     if (cur.pulso > 0) cur.pulso = Math.max(0, cur.pulso - dt * 2.5);
@@ -812,11 +846,11 @@ export function armar(seccion, datos, mas = null) {
       else if (m === 0 && fx < .01 && Math.abs(ty - py[i]) > H * .7) { px[i] = tx; py[i] = ty; }
       else {
         const ex = tx - px[i], ey = ty - py[i];
-        const kk = ex * ex + ey * ey > 6400 ? lejosK : seguir;
+        const kk = asen >= 0 ? asen : ex * ex + ey * ey > 6400 ? lejosK : seguir;
         px[i] += ex * kk; py[i] += ey * kk;
       }
       // La hoja empieza ya armada sobre el papel (sin fundido de entrada).
-      fx = hojaCae && fx === 0 && m > .99 ? 1 : fx + (m - fx) * seguir;
+      fx = hojaCae && fx === 0 && m > .99 ? 1 : fx + (m - fx) * (asen >= 0 ? asen : seguir);
       pf[i] = fx;
       if (fx > mf) mf = fx;
 
