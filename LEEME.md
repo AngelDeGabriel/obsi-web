@@ -50,7 +50,25 @@ El navegador no procesa ninguna imagen: todas las formas llegan ya convertidas e
 - **Contorno del teléfono:** un rectángulo redondeado calculado en el motor.
 - **Orillas (`BORDES`) y aristas (`ARISTAS`):** generadas fuera de línea sobre los mismos puntos.
 
-Pendiente: los scripts de Python de la demo y el generador de orillas y aristas no están en este repositorio.
+### Regenerar orillas y aristas
+
+Las orillas y las aristas se generan con `herramientas/particulas/gen-bordes.mjs` (Node 22 y Google Chrome, sin dependencias; `cdp.mjs` abre Chrome para leer los pixeles del isotipo). Córrelo desde la raíz del repo:
+
+```sh
+node herramientas/particulas/gen-bordes.mjs --vista /tmp/bordes.png   # solo revisar (no escribe nada)
+node herramientas/particulas/gen-bordes.mjs --escribir                 # BORDES
+python3 servidor.py                                                    # en otra terminal, para --aristas
+node herramientas/particulas/gen-bordes.mjs --aristas --escribir       # BORDES y ARISTAS
+```
+
+- `--escribir` reemplaza los bloques `BORDES` y `ARISTAS` en `particulas-datos.js` y `particulas-datos-mas.js`, y deja igual todo lo demás.
+- `BORDES` sale idéntico cada vez.
+- `ARISTAS` usa azar: cada corrida da otra muestra, que se ve igual.
+- Sin `--aristas`, el script no toca las aristas que ya están en los datos.
+- Los ajustes van en la variable `CFG`; están explicados al principio del script.
+- En otro sistema, indica la ruta de Chrome con la variable `CHROME`.
+
+Pendiente: los scripts de Python que convirtieron las imágenes de Gemini y el logo en los puntos de la demo (`LOGO`, `MANOS`, `CEL`). No están en este repositorio ni en la carpeta del Lab de esta computadora: los datos actuales salen de la demo ya armada.
 
 ## Cómo avanza
 
@@ -73,6 +91,6 @@ Pendiente: probar en un celular real y en Safari (iPhone).
 
 ## Publicación
 
-`netlify.toml` publica solo `index.html`, `privacidad.html`, `css`, `js` y `assets`; `docs/` y `demos/` se quedan fuera.
+`netlify.toml` publica solo `index.html`, `privacidad.html`, `css`, `js` y `assets`; `docs/`, `demos/` y `herramientas/` se quedan fuera.
 
 Pendiente: conectar Netlify.
